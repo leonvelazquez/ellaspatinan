@@ -1,0 +1,765 @@
+/* =========================================================
+   Juego: tu tabla en la pista (v0)
+   Canvas 2D, JavaScript puro. Sin librerías, sin cookies, sin red.
+   Teclado (computadora) + botones táctiles (iPad y teléfono).
+   Siempre se avanza hacia la derecha.
+   ========================================================= */
+(function () {
+  'use strict';
+
+  const W = 960;
+  const H = 540;
+  const G = 440;           // altura del piso base
+  const HW = 44;           // mitad de la distancia entre ruedas
+  const BLOCK = 28;        // un escalón más alto que esto exige saltar
+  const GRAV = 1800;
+  const JUMP = 720;
+  const STEP = 1 / 60;
+  const FLIP_D = 0.5;
+  const SPIN_D = 0.6;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const COLORS = {
+    mango: '#FFC847', dot: '#CA0069', tinta: '#1C1C1C', blanco: '#FFFFFF',
+    rueda: '#A29EB4', tenis: '#7CCECE', coral: '#F6947A', casco: '#F7CB0D', tabla: '#E1503D'
+  };
+
+  // ---------- Pista ----------
+  function buildLevel() {
+    const pts = [[-600, G], [0, G]];
+    let cx = 0;
+    let cy = G;
+    const marks = {};
+    const flat = (l) => { cx += l; pts.push([cx, cy]); };
+    const wall = (dy) => { cy += dy; pts.push([cx, cy]); };
+    const slope = (l, dy) => { cx += l; cy += dy; pts.push([cx, cy]); };
+
+    flat(1100);
+    marks.reto = cx;
+    for (let i = 0; i < 3; i++) { wall(-30); flat(90); }
+    flat(220);
+    for (let i = 0; i < 3; i++) { wall(30); flat(90); }
+    flat(480);
+    slope(230, -100); wall(100);
+    flat(700);
+    marks.panico = cx;
+    slope(210, -100); flat(320); slope(210, 100);
+    flat(560);
+    slope(270, -130); wall(130);
+    flat(900);
+    return { pts, end: cx - 480, marks };
+  }
+
+  const level = buildLevel();
+
+  function groundAt(x) {
+    const pts = level.pts;
+    const n = pts.length;
+    if (x <= pts[0][0]) return pts[0][1];
+    if (x >= pts[n - 1][0]) return pts[n - 1][1];
+    let best = Infinity;
+    for (let i = 0; i < n - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (b[0] === a[0]) continue;
+      if (x >= a[0] && x <= b[0]) {
+        const y = a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0]));
+        if (y < best) best = y;
+      }
+    }
+    return best === Infinity ? G : best;
+  }
+
+  // ---------- Estado ----------
+  let els = null;
+  let ctx = null;
+  let scale = 1;
+  let images = {};
+  let deckArt = null;
+  let underArt = null;
+  let onCloseCb = null;
+  let running = false;
+  let raf = 0;
+  let last = 0;
+  let acc = 0;
+  let paused = false;
+  let frames = 0;
+  let msgTimer = 0;
+  let hintTimer = 0;
+
+  const input = { left: false, right: false, jump: false, trick: false, spin: false };
+  let jumpBuf = 0;
+  let trickBuf = 0;
+  let spinBuf = 0;
+
+  let p = null;
+  let st = null;
+  let pickups = [];
+  let particles = [];
+  let bgDots = [];
+
+  function newState() {
+    p = {
+      x: 140, y: G, vx: 0, vy: 0, grounded: true, ang: 0, spinAng: 0,
+      flipping: false, flipT: 0, spinning: false, spinT: 0,
+      jumpCut: false, coyote: 0, air: 0, bail: 0, takeoffY: G
+    };
+    st = { got: 0, tricks: 0, done: false, hitShown: 0, started: false };
+    particles = [];
+    pickups = [];
+    const keys = ['dona', 'sello', 'flexible', 'piramide'];
+    const spots = [
+      [500, 70], [760, 70], [1000, 70], [1300, 140], [1560, 190], [1800, 190],
+      [2300, 70], [2850, 220], [3300, 70], [3700, 70], [4000, 190], [4400, 70],
+      [4800, 230], [5150, 70]
+    ];
+    spots.forEach(([x, up], i) => {
+      pickups.push({ x, y: groundAt(x) - up, key: keys[i % keys.length], got: false, ph: i });
+    });
+    updateHud();
+  }
+
+  function makeBgDots() {
+    bgDots = [];
+    let s = 11;
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 42; i++) {
+      bgDots.push({ x: rnd() * 3000, y: 20 + rnd() * 300, r: 6 + rnd() * 16, f: 0.15 + rnd() * 0.35, flower: i % 9 === 0 });
+    }
+  }
+
+  // ---------- Mensajes ----------
+  function showMessage(text, ms) {
+    if (!els) return;
+    els.message.textContent = text;
+    els.message.classList.add('is-on');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => els.message.classList.remove('is-on'), ms || 1300);
+  }
+
+  function updateHud() {
+    if (!els) return;
+    els.hudStickers.textContent = `Stickers ${st.got}/${pickups.length}`;
+    els.hudTricks.textContent = `Trucos ${st.tricks}`;
+  }
+
+  function burst(x, y, color, n) {
+    if (reduce) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = 80 + Math.random() * 180;
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.6, r: 3 + Math.random() * 4, color });
+    }
+  }
+
+  // ---------- Física ----------
+  function bailNow() {
+    p.bail = 0.8;
+    p.vx *= 0.25;
+    showMessage('¡Se vale caer! Otra vez', 1500);
+  }
+
+  function land(contact) {
+    p.y = contact;
+    p.grounded = true;
+    p.vy = 0;
+    p.jumpCut = false;
+    const airTime = p.air;
+    let bad = false;
+    let flips = 0;
+    let spins = 0;
+    if (p.flipping) { if (p.flipT >= 0.7) flips = 1; else bad = true; }
+    if (p.spinning) { if (p.spinT >= 0.7) spins = 1; else bad = true; }
+    p.flipping = false; p.flipT = 0;
+    p.spinning = false; p.spinT = 0; p.spinAng = 0;
+    p.air = 0;
+    if (bad) {
+      bailNow();
+    } else if (flips || spins) {
+      st.tricks += flips + spins;
+      showMessage(flips && spins ? '¡Truco y giro!' : flips ? '¡Kickflip!' : '¡Shove it!', 1300);
+      burst(p.x, p.y - 20, COLORS.casco, 14);
+      updateHud();
+    } else if (airTime > 0.45) {
+      showMessage('¡Ollie!', 1000);
+      burst(p.x, p.y - 10, COLORS.tenis, 8);
+    }
+  }
+
+  function step(dt) {
+    if (st.done) return;
+
+    jumpBuf = Math.max(0, jumpBuf - dt);
+    trickBuf = Math.max(0, trickBuf - dt);
+    spinBuf = Math.max(0, spinBuf - dt);
+    if (p.bail > 0) p.bail = Math.max(0, p.bail - dt);
+    const control = p.bail < 0.45;
+    const maxV = reduce ? 230 : 300;
+
+    if (control) {
+      if (input.right) {
+        p.vx = Math.min(maxV, p.vx + (p.grounded ? 620 : 240) * dt);
+        st.started = true;
+      } else if (input.left) {
+        p.vx = Math.max(0, p.vx - (p.grounded ? 1000 : 200) * dt);
+      } else if (p.grounded) {
+        p.vx = Math.max(0, p.vx - 140 * dt);
+      }
+    } else {
+      p.vx = Math.max(0, p.vx - 600 * dt);
+    }
+
+    // Salto (con tolerancia al borde)
+    if (jumpBuf > 0 && control && (p.grounded || p.coyote > 0)) {
+      p.vy = Math.min(p.vy, 0) * 0.3 - JUMP;
+      p.grounded = false;
+      p.coyote = 0;
+      p.jumpCut = false;
+      p.air = 0;
+      p.takeoffY = p.y;
+      jumpBuf = 0;
+    }
+    if (!p.grounded && !input.jump && p.vy < -220 && !p.jumpCut) {
+      p.vy *= 0.6;
+      p.jumpCut = true;
+    }
+
+    // Trucos en el aire
+    if (!p.grounded && control) {
+      if (trickBuf > 0 && !p.flipping) { p.flipping = true; p.flipT = 0; trickBuf = 0; }
+      if (spinBuf > 0 && !p.spinning) { p.spinning = true; p.spinT = 0; spinBuf = 0; }
+    }
+    if (p.flipping) p.flipT = Math.min(1, p.flipT + dt / FLIP_D);
+    if (p.spinning) {
+      p.spinT = Math.min(1, p.spinT + dt / SPIN_D);
+      p.spinAng = p.spinT * Math.PI * 2;
+    }
+
+    // Movimiento horizontal con choque contra escalones altos
+    let dx = p.vx * dt;
+    while (dx > 0) {
+      const s = Math.min(dx, 4);
+      dx -= s;
+      const nx = p.x + s;
+      if (p.y - groundAt(nx + HW) > BLOCK) {
+        if (p.vx > 80 && st.hitShown < 3) {
+          st.hitShown += 1;
+          showMessage('¡Salta!', 1100);
+        }
+        p.vx = 0;
+        break;
+      }
+      p.x = nx;
+    }
+
+    // Vertical
+    const gr = groundAt(p.x - HW);
+    const gf = groundAt(p.x + HW);
+    if (p.grounded) {
+      const ay = (gr + gf) / 2;
+      if (ay - p.y > 14) {
+        // el piso se acabó: despegue
+        p.grounded = false;
+        p.air = 0;
+        p.jumpCut = false;
+        p.takeoffY = p.y;
+        const launch = Math.tan(p.ang) * p.vx * 2.4;
+        p.vy = Math.max(-520, Math.min(200, launch));
+      } else {
+        p.y = ay;
+        const target = Math.max(-0.7, Math.min(0.7, Math.atan2(gf - gr, 2 * HW)));
+        p.ang += (target - p.ang) * Math.min(1, 14 * dt);
+        p.coyote = 0.1;
+      }
+    } else {
+      p.coyote = Math.max(0, p.coyote - dt);
+      p.vy += GRAV * dt;
+      p.y += p.vy * dt;
+      p.air += dt;
+      p.ang += (0 - p.ang) * Math.min(1, 5 * dt);
+      const contact = Math.min(gr, gf);
+      if (p.y >= contact && p.vy >= 0) land(contact);
+    }
+
+    // Stickers por recoger
+    for (const c of pickups) {
+      if (c.got) continue;
+      const dxp = c.x - p.x;
+      const dyp = c.y - (p.y - 34);
+      if (dxp * dxp + dyp * dyp < 60 * 60) {
+        c.got = true;
+        st.got += 1;
+        burst(c.x, c.y, COLORS.dot, 10);
+        updateHud();
+      }
+    }
+
+    // Partículas
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const q = particles[i];
+      q.life -= dt;
+      if (q.life <= 0) { particles.splice(i, 1); continue; }
+      q.vy += 500 * dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+    }
+
+    // Meta
+    if (p.x >= level.end) {
+      st.done = true;
+      p.vx = 0;
+      els.endText.textContent = `Stickers ${st.got}/${pickups.length}  ·  Trucos ${st.tricks}`;
+      els.end.hidden = false;
+      els.again.focus();
+    }
+  }
+
+  // ---------- Dibujo ----------
+  function daisy(c, x, y, size) {
+    const k = size / 108;
+    c.save();
+    c.translate(x - size / 2, y - size / 2);
+    c.scale(k, k);
+    c.lineWidth = 8;
+    c.lineJoin = 'round';
+    c.strokeStyle = COLORS.tinta;
+    c.fillStyle = COLORS.blanco;
+    [[27, 32, 24, 18, 35], [70, 29, 25, 19, -25], [77, 62, 21, 17, 20], [36, 72, 17, 20, 25]].forEach(([cx, cy, rx, ry, r]) => {
+      c.beginPath();
+      c.ellipse(cx, cy, rx, ry, (r * Math.PI) / 180, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    });
+    c.fillStyle = COLORS.casco;
+    c.beginPath();
+    c.arc(52, 49, 13, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawSign(c, x, text, camX) {
+    const sx = x - camX;
+    if (sx < -300 || sx > W + 300) return;
+    const gy = groundAt(x);
+    c.save();
+    c.lineWidth = 6;
+    c.strokeStyle = COLORS.tinta;
+    c.beginPath();
+    c.moveTo(sx, gy);
+    c.lineTo(sx, gy - 130);
+    c.stroke();
+    c.font = '800 26px Jost, Futura, sans-serif';
+    c.textAlign = 'center';
+    const tw = c.measureText(text).width + 40;
+    c.fillStyle = COLORS.blanco;
+    c.beginPath();
+    c.roundRect(sx - tw / 2, gy - 190, tw, 62, 18);
+    c.fill();
+    c.lineWidth = 5;
+    c.stroke();
+    c.fillStyle = COLORS.tinta;
+    c.fillText(text, sx, gy - 149);
+    c.restore();
+  }
+
+  function drawBoard(c, camX) {
+    const sx = p.x - camX;
+    const gy = groundAt(p.x);
+    const height = Math.max(0, gy - p.y);
+
+    // sombra bajo la tabla cuando está en el aire
+    if (!p.grounded) {
+      c.save();
+      c.fillStyle = 'rgba(28,28,28,0.18)';
+      const sw = Math.max(30, 70 - height * 0.2);
+      c.beginPath();
+      c.ellipse(sx, gy + 4, sw, 8, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    let rot = p.ang + p.spinAng;
+    if (p.bail > 0) rot += Math.sin(p.bail * 28) * 0.35 * Math.min(1, p.bail * 2);
+
+    c.save();
+    c.translate(sx, p.y - 15);
+    c.rotate(rot);
+
+    // ruedas
+    c.lineWidth = 5;
+    c.strokeStyle = COLORS.tinta;
+    c.fillStyle = COLORS.rueda;
+    [-40, 40].forEach((wx) => {
+      c.beginPath();
+      c.arc(wx, 0, 15, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLORS.tinta;
+      c.beginPath();
+      c.arc(wx + 5, 0, 3, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = COLORS.rueda;
+    });
+
+    // cubierta (en un truco se voltea y enseña el reverso con tus stickers)
+    const phase = p.flipping ? p.flipT : 0;
+    const sy = Math.cos(phase * Math.PI * 2);
+    const art = sy >= 0 ? deckArt : underArt;
+    c.translate(0, -31);
+    c.scale(1, Math.max(0.06, Math.abs(sy)));
+    c.drawImage(art, -art.width / 2, -art.height / 2);
+    c.restore();
+  }
+
+  function draw() {
+    if (!ctx) return;
+    const camX = Math.max(0, Math.min(p.x - 300, level.end + 700 - W));
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // fondo mango con puntos suaves para que destaquen los stickers recolectables
+    ctx.fillStyle = COLORS.mango;
+    ctx.fillRect(0, 0, W, H);
+    bgDots.forEach((d) => {
+      const x = ((d.x - camX * d.f) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      if (d.flower) {
+        ctx.globalAlpha = 0.72;
+        daisy(ctx, x, d.y, d.r * 3.0);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = COLORS.dot;
+        ctx.beginPath();
+        ctx.arc(x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    });
+
+    // piso
+    const pts = level.pts;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i];
+      if (x < camX - 500 || x > camX + W + 500) continue;
+      if (!started) { ctx.moveTo(x - camX, y); started = true; } else ctx.lineTo(x - camX, y);
+    }
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = COLORS.tinta;
+    ctx.stroke();
+    ctx.lineTo(W + 600, H + 40);
+    ctx.lineTo(-600, H + 40);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.rueda;
+    ctx.fill();
+    ctx.restore();
+
+    // textura de puntos en el piso
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    const first = Math.floor((camX - 40) / 110);
+    for (let i = first; i < first + 12; i++) {
+      const x = i * 110 + ((i * 53) % 40);
+      const y = groundAt(x) + 34 + ((i * 37) % 44);
+      if (y < H) {
+        ctx.beginPath();
+        ctx.arc(x - camX, y, 5 + (i % 3) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // letreros de las zonas (la dona de Laia: confort, reto, pánico)
+    drawSign(ctx, 260, 'ZONA DE CONFORT', camX);
+    drawSign(ctx, level.marks.reto - 120, 'ZONA DE RETO', camX);
+    drawSign(ctx, level.marks.panico - 120, 'ZONA DE PÁNICO: HAZLO CON MIEDO', camX);
+
+    // meta
+    const fx = level.end - camX;
+    if (fx > -200 && fx < W + 200) {
+      const gy = groundAt(level.end);
+      ctx.save();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = COLORS.tinta;
+      ctx.beginPath();
+      ctx.moveTo(fx - 90, gy); ctx.lineTo(fx - 90, gy - 190);
+      ctx.moveTo(fx + 90, gy); ctx.lineTo(fx + 90, gy - 190);
+      ctx.stroke();
+      ctx.fillStyle = COLORS.casco;
+      ctx.beginPath();
+      ctx.roundRect(fx - 110, gy - 230, 220, 60, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLORS.tinta;
+      ctx.font = '800 30px Jost, Futura, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('¡META!', fx, gy - 190);
+      ctx.restore();
+    }
+
+    // stickers por recoger
+    pickups.forEach((cItem) => {
+      if (cItem.got) return;
+      const img = images[cItem.key];
+      if (!img) return;
+      const sx = cItem.x - camX;
+      if (sx < -80 || sx > W + 80) return;
+      const bob = reduce ? 0 : Math.sin(frames / 18 + cItem.ph) * 6;
+      const h = 58;
+      const w = (img.naturalWidth / img.naturalHeight) * h;
+      ctx.drawImage(img, sx - w / 2, cItem.y - h / 2 + bob, w, h);
+    });
+
+    drawBoard(ctx, camX);
+
+    // partículas
+    particles.forEach((q) => {
+      ctx.globalAlpha = Math.max(0, q.life / 0.6);
+      ctx.fillStyle = q.color;
+      ctx.beginPath();
+      ctx.arc(q.x - camX, q.y, q.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Bucle ----------
+  function frame(t) {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    if (!last) last = t;
+    let dt = (t - last) / 1000;
+    last = t;
+    if (dt > 0.1) dt = 0.1;
+    if (!paused && !document.hidden) {
+      acc += dt;
+      while (acc >= STEP) {
+        step(STEP);
+        acc -= STEP;
+      }
+    }
+    draw();
+    frames += 1;
+  }
+
+  function resize() {
+    if (!els) return;
+    const r = els.wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(320, Math.round(r.width * dpr));
+    els.canvas.width = w;
+    els.canvas.height = Math.round((w * H) / W);
+    scale = els.canvas.width / W;
+  }
+
+  // ---------- Entradas ----------
+  const KEYMAP = {
+    ArrowRight: 'right', KeyD: 'right',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+    ArrowDown: 'trick', KeyS: 'trick', KeyZ: 'trick',
+    KeyX: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin'
+  };
+
+  function press(name, down) {
+    input[name] = down;
+    if (down) {
+      if (name === 'jump') jumpBuf = 0.14;
+      if (name === 'trick') trickBuf = 0.18;
+      if (name === 'spin') spinBuf = 0.18;
+    }
+  }
+
+  function onKeyDown(e) {
+    if (e.code === 'Escape') { close(); return; }
+    if (e.code === 'KeyP') { togglePause(); return; }
+    const name = KEYMAP[e.code];
+    if (!name) return;
+    e.preventDefault();
+    if (!e.repeat) press(name, true);
+  }
+
+  function onKeyUp(e) {
+    const name = KEYMAP[e.code];
+    if (!name) return;
+    e.preventDefault();
+    press(name, false);
+  }
+
+  function releaseAll() {
+    Object.keys(input).forEach((k) => { input[k] = false; });
+    els.touch.querySelectorAll('.tc-btn').forEach((b) => b.classList.remove('is-down'));
+  }
+
+  const touchHandlers = [];
+  function bindTouch() {
+    els.touch.querySelectorAll('.tc-btn').forEach((btn) => {
+      const name = btn.dataset.input;
+      const down = (e) => {
+        e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch (_) { /* iOS antiguo */ }
+        btn.classList.add('is-down');
+        press(name, true);
+      };
+      const up = (e) => {
+        e.preventDefault();
+        btn.classList.remove('is-down');
+        press(name, false);
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+      touchHandlers.push([btn, 'pointerdown', down], [btn, 'pointerup', up], [btn, 'pointercancel', up], [btn, 'lostpointercapture', up]);
+    });
+  }
+
+  function preventTouchScroll(e) {
+    if (e.target.closest && e.target.closest('a, button')) return;
+    e.preventDefault();
+  }
+
+  function togglePause() {
+    paused = !paused;
+    els.pause.textContent = paused ? 'Seguir' : 'Pausa';
+    if (paused) releaseAll();
+  }
+
+  function onVisibility() {
+    if (document.hidden) releaseAll();
+  }
+
+  // ---------- Abrir / cerrar ----------
+  let exitHandler = null;
+  let pauseHandler = null;
+  let againHandler = null;
+  let expoHandler = null;
+  let resizeObs = null;
+
+  function restart() {
+    newState();
+    els.end.hidden = true;
+    last = 0;
+    acc = 0;
+    paused = false;
+    els.pause.textContent = 'Pausa';
+    releaseAll();
+    setHint();
+  }
+
+  function setHint() {
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    els.hint.textContent = touch
+      ? 'Mantén ▶ para avanzar · Salto para saltar · Truco o Giro en el aire'
+      : 'Flechas ← → avanzar · ↑ o Espacio saltar · ↓ truco · X giro (en el aire)';
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 7000);
+  }
+
+  function open(opts) {
+    onCloseCb = (opts && opts.onClose) || null;
+    els = {
+      overlay: document.getElementById('gameOverlay'),
+      wrap: document.getElementById('gameWrap'),
+      canvas: document.getElementById('gameCanvas'),
+      message: document.getElementById('gameMessage'),
+      hint: document.getElementById('gameHint'),
+      end: document.getElementById('gameEnd'),
+      endText: document.getElementById('gameEndText'),
+      again: document.getElementById('gameAgain'),
+      expo: document.getElementById('gameExpo'),
+      exit: document.getElementById('gameExit'),
+      pause: document.getElementById('gamePause'),
+      hudStickers: document.getElementById('hudStickers'),
+      hudTricks: document.getElementById('hudTricks'),
+      touch: document.getElementById('touchControls')
+    };
+    ctx = els.canvas.getContext('2d');
+
+    // imágenes de stickers y la tabla del jugador
+    images = {};
+    ['dona:assets/sticker-dona.png', 'sello:assets/sticker-sello.png', 'flexible:assets/sticker-flexible.png', 'piramide:assets/sticker-piramide.png'].forEach((s) => {
+      const [k, src] = s.split(':');
+      const img = new Image();
+      img.src = src;
+      images[k] = img;
+    });
+    if (document.fonts && document.fonts.load) document.fonts.load('800 26px Jost');
+
+    deckArt = window.SBNLDeck.snapshot(150);
+    underArt = window.SBNLDeck.snapshot(150, '#FFFFFF');
+
+    makeBgDots();
+    newState();
+    els.end.hidden = true;
+    paused = false;
+    els.pause.textContent = 'Pausa';
+    frames = 0;
+    last = 0;
+    acc = 0;
+
+    exitHandler = () => close();
+    pauseHandler = () => togglePause();
+    againHandler = () => restart();
+    expoHandler = () => close();
+    els.exit.addEventListener('click', exitHandler);
+    els.pause.addEventListener('click', pauseHandler);
+    els.again.addEventListener('click', againHandler);
+    els.expo.addEventListener('click', expoHandler);
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', releaseAll);
+    document.addEventListener('visibilitychange', onVisibility);
+    els.overlay.addEventListener('touchmove', preventTouchScroll, { passive: false });
+    bindTouch();
+
+    resizeObs = new ResizeObserver(resize);
+    resizeObs.observe(els.wrap);
+    resize();
+
+    setHint();
+    running = true;
+    raf = requestAnimationFrame(frame);
+    els.exit.focus();
+  }
+
+  function close() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    clearTimeout(msgTimer);
+    clearTimeout(hintTimer);
+    releaseAll();
+    els.exit.removeEventListener('click', exitHandler);
+    els.pause.removeEventListener('click', pauseHandler);
+    els.again.removeEventListener('click', againHandler);
+    els.expo.removeEventListener('click', expoHandler);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', releaseAll);
+    document.removeEventListener('visibilitychange', onVisibility);
+    els.overlay.removeEventListener('touchmove', preventTouchScroll);
+    touchHandlers.forEach(([el, ev, fn]) => el.removeEventListener(ev, fn));
+    touchHandlers.length = 0;
+    if (resizeObs) resizeObs.disconnect();
+    els.message.classList.remove('is-on');
+    if (onCloseCb) onCloseCb();
+  }
+
+  window.SBNLGame = {
+    open,
+    close,
+    debug: {
+      state: () => ({
+        x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, bail: p.bail,
+        done: st.done, tricks: st.tricks, got: st.got, total: pickups.length,
+        frames, end: level.end, running
+      }),
+      press,
+      groundAt,
+      level
+    }
+  };
+})();
