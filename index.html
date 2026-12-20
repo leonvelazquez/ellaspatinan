@@ -3,36 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Ellas Patinan × SBNL | Skateboarding en Nuevo León con Little Miss Tic Tac</title>
-  <meta name="description" content="Arma tu tabla, ponla a rodar en un juego y conoce la Expo de marzo 2027 en Monterrey. Skateboarding Nuevo León y Club Deportivo Skate Nuevo León en colaboración con Little Miss Tic Tac.">
+  <title>Clases de skate para niñas en Monterrey | Ellas Patinan × SBNL</title>
+  <meta name="description" content="Skateboarding para niñas en Monterrey y Nuevo León: clases con Coach Jhon, arma tu tabla en un juego y conoce la Expo de marzo 2027. Con Little Miss Tic Tac.">
   <link rel="canonical" href="https://ellaspatinan.mx/">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <!-- Open Graph y Twitter Cards (URL absoluta, JPG 1200x630 sin EXIF) -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_MX">
+  <meta property="og:url" content="https://ellaspatinan.mx/">
   <meta property="og:site_name" content="Ellas Patinan × SBNL">
-  <meta property="og:title" content="Ellas Patinan × SBNL | Skateboarding Nuevo León">
-  <meta property="og:description" content="Arma tu tabla, ponla a rodar y ven a la Expo de marzo 2027 en Monterrey. En colaboración con Little Miss Tic Tac.">
+  <meta property="og:title" content="Clases de skate para niñas en Monterrey | Ellas Patinan × SBNL">
+  <meta property="og:description" content="Skateboarding para niñas en Nuevo León: clases con Coach Jhon, arma tu tabla en un juego y ven a la Expo de marzo 2027 en Monterrey.">
   <meta property="og:image" content="https://ellaspatinan.mx/assets/og-las-ninas-patinan.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Little Miss Tic Tac patinando junto al logo de Skateboarding Nuevo León y Ellas Patinan">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Ellas Patinan × SBNL | Skateboarding Nuevo León">
-  <meta name="twitter:description" content="Arma tu tabla, ponla a rodar y ven a la Expo de marzo 2027 en Monterrey.">
+  <meta name="twitter:title" content="Clases de skate para niñas en Monterrey | Ellas Patinan × SBNL">
+  <meta name="twitter:description" content="Skateboarding para niñas en Nuevo León: clases con Coach Jhon, juego y Expo de marzo 2027 en Monterrey.">
   <meta name="twitter:image" content="https://ellaspatinan.mx/assets/og-las-ninas-patinan.jpg">
 
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
 
-  <!-- Datos estructurados estáticos (cero cookies, cero peticiones externas) -->
+  <!-- Datos estructurados estáticos (cero cookies, cero peticiones externas). Evento de la Expo: se agrega con fecha completa cuando se confirme. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://ellaspatinan.mx/#website",
+        "url": "https://ellaspatinan.mx/",
+        "name": "Ellas Patinan × SBNL",
+        "inLanguage": "es-MX",
+        "publisher": { "@id": "https://ellaspatinan.mx/#sbnl" }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://ellaspatinan.mx/#webpage",
+        "url": "https://ellaspatinan.mx/",
+        "name": "Clases de skate para niñas en Monterrey | Ellas Patinan × SBNL",
+        "isPartOf": { "@id": "https://ellaspatinan.mx/#website" },
+        "about": { "@id": "https://ellaspatinan.mx/#sbnl" },
+        "inLanguage": "es-MX",
+        "dateModified": "2026-12-20"
+      },
+      {
         "@type": "SportsOrganization",
+        "@id": "https://ellaspatinan.mx/#sbnl",
         "name": "Skateboarding Nuevo León",
         "url": "https://ellaspatinan.mx/",
         "description": "Selección oficial de Nuevo León en la disciplina de skateboarding.",
@@ -45,8 +69,10 @@
       },
       {
         "@type": "SportsOrganization",
+        "@id": "https://ellaspatinan.mx/#club",
         "name": "Club Deportivo Skate Nuevo León",
-        "description": "Clases particulares de skateboarding con Coach Jhon en Nuevo León.",
+        "url": "https://www.instagram.com/clubdeportivoskatenuevoleon/",
+        "description": "Clases particulares de skateboarding con Coach Jhon en Monterrey y Nuevo León.",
         "sport": "Skateboarding",
         "areaServed": "Nuevo León, México",
         "sameAs": [
@@ -55,28 +81,16 @@
         ]
       },
       {
-        "@type": "Event",
-        "name": "Expo Ellas Patinan × SBNL",
-        "description": "Encuentro abierto en Monterrey para patinar, ver tablas colgadas como galería y recorrer los bocetos originales en pluma y marcador de Little Miss Tic Tac.",
-        "startDate": "2027-03",
-        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "eventStatus": "https://schema.org/EventScheduled",
-        "isAccessibleForFree": true,
-        "location": {
-          "@type": "Place",
-          "name": "Área metropolitana de Monterrey",
-          "address": { "@type": "PostalAddress", "addressLocality": "Monterrey", "addressRegion": "NL", "addressCountry": "MX" }
-        },
-        "organizer": { "@type": "SportsOrganization", "name": "Skateboarding Nuevo León" }
-      },
-      {
         "@type": "ItemList",
-        "name": "Compra y apoya: stickers y tablas en colaboración con Little Miss Tic Tac",
+        "@id": "https://ellaspatinan.mx/#compra-y-apoya",
+        "name": "Compra y apoya: stickers a la venta hoy; tablas y lijas en preventa 2027",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "La Dona (stickers a la venta hoy; tabla y lija en 2027)" },
-          { "@type": "ListItem", "position": 2, "name": "Sello SBNL (stickers a la venta hoy; tabla en 2027)" },
-          { "@type": "ListItem", "position": 3, "name": "Tabla Chistosa (stickers a la venta hoy; lija en 2027)" },
-          { "@type": "ListItem", "position": 4, "name": "Pirámide de tablas (planilla de stickers a la venta hoy)" }
+          { "@type": "ListItem", "position": 1, "name": "La Dona (sticker a la venta hoy)" },
+          { "@type": "ListItem", "position": 2, "name": "Sello SBNL (sticker a la venta hoy)" },
+          { "@type": "ListItem", "position": 3, "name": "Tabla Chistosa (sticker a la venta hoy)" },
+          { "@type": "ListItem", "position": 4, "name": "Pirámide de tablas (planilla de stickers a la venta hoy)" },
+          { "@type": "ListItem", "position": 5, "name": "Tablas de maple (próximamente, preventa 2027)" },
+          { "@type": "ListItem", "position": 6, "name": "Lijas (próximamente, preventa 2027)" }
         ]
       }
     ]
@@ -117,7 +131,7 @@
           <img class="hero-sello" src="assets/sticker-sello.png" alt="Logo de Skateboarding Nuevo León, SBNL por littlemiss.tictac" width="360" height="186" fetchpriority="high">
           <h1>Ellas patinan</h1>
           <p class="hero-lead">
-            Skateboarding Nuevo León en colaboración con <span class="firma">Little Miss Tic Tac</span>.
+            Skateboarding para niñas en Nuevo León, de Skateboarding Nuevo León en colaboración con <span class="firma">Little Miss Tic Tac</span>.
           </p>
           <p class="hero-motto">Hazlo con miedo. Nos vemos en la pista.</p>
           <div class="hero-actions">
@@ -208,8 +222,8 @@
       <div class="container">
         <div class="section-head-row reveal">
           <div class="section-head">
-            <h2 class="h-caps">Tu primer día</h2>
-            <p class="lead">Desliza o usa las flechas. Una idea por tarjeta.</p>
+            <h2 class="h-caps">Tu primer día: clases de skate para niñas en Monterrey</h2>
+            <p class="lead">Desliza o usa las flechas. Una idea por tarjeta. Clases particulares con Coach Jhon en Monterrey y Nuevo León.</p>
           </div>
           <div class="swipe-nav" aria-label="Controles del carrusel Tu primer día">
             <button class="swipe-arrow" type="button" id="swipePrev" aria-label="Ver tarjeta anterior">←</button>
@@ -351,7 +365,7 @@
       <div class="container">
         <div class="section-head reveal">
           <h2>Compra y apoya</h2>
-          <p class="lead">Stickers y tablas a la venta: cada compra paga cascos, tablas prestadas y premios para que más niñas patinen en Nuevo León.</p>
+          <p class="lead">Stickers a la venta hoy; tablas y lijas llegan en preventa 2027. Cada compra paga cascos, tablas prestadas y premios para que más niñas patinen en Nuevo León.</p>
         </div>
 
         <ul class="wheel-list reveal">
@@ -362,62 +376,97 @@
         <div class="collection reveal" id="coleccion">
           <div class="filter-bar" role="tablist" aria-label="Filtrar productos a la venta">
             <button class="filter-tab is-active" type="button" role="tab" aria-selected="true" data-filter="todos">Todos</button>
+            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="stickers">Stickers</button>
             <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="tablas">Tablas</button>
             <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="lijas">Lijas</button>
-            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="stickers">Stickers</button>
           </div>
 
           <div class="product-showcase">
             <figure class="editorial-photo">
               <img src="assets/tabla-teal.webp" alt="Base de maple para las tablas a la venta en Monterrey" loading="lazy" width="1000" height="750">
-              <figcaption>Tablas de maple de edición limitada (próximamente en 2027).</figcaption>
+              <figcaption>Tablas de maple de edición limitada: preventa 2027, aún no a la venta.</figcaption>
             </figure>
             <figure class="editorial-photo">
               <img src="assets/stickers-limpio.webp" alt="Planilla de stickers a la venta impresa en Nuevo León" loading="lazy" width="1200" height="958">
-              <figcaption>Stickers impresos en diciembre de 2026: a la venta hoy.</figcaption>
+              <figcaption>Stickers impresos en diciembre de 2026: lo único a la venta hoy.</figcaption>
             </figure>
           </div>
 
-          <div class="collection-grid" id="collectionGrid">
-            <article class="piece-item" data-categories="tablas lijas stickers">
-              <div class="piece-stage stage-tenis"><img src="assets/sticker-dona.png" alt="Sticker de La Dona" loading="lazy" width="260" height="240"></div>
-              <div class="piece-body">
-                <h3>La Dona</h3>
-                <p class="piece-status">En venta hoy (stickers). Tabla y lija: preventa 2027.</p>
-                <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
-              </div>
-            </article>
-            <article class="piece-item" data-categories="tablas stickers">
-              <div class="piece-stage stage-coral"><img src="assets/sticker-sello.png" alt="Sticker del Sello SBNL" loading="lazy" width="320" height="160"></div>
-              <div class="piece-body">
-                <h3>Sello SBNL</h3>
-                <p class="piece-status">En venta hoy (stickers). Tabla: preventa 2027.</p>
-                <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
-              </div>
-            </article>
-            <article class="piece-item" data-categories="lijas stickers">
-              <div class="piece-stage stage-casco"><img src="assets/sticker-flexible.png" alt="Sticker de la Tabla Chistosa" loading="lazy" width="210" height="280"></div>
-              <div class="piece-body">
-                <h3>Tabla Chistosa</h3>
-                <p class="piece-status">En venta hoy (stickers). Lija: preventa 2027.</p>
-                <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
-              </div>
-            </article>
-            <article class="piece-item" data-categories="stickers">
-              <div class="piece-stage stage-rueda"><img src="assets/sticker-piramide.png" alt="Sticker de la Pirámide de tablas" loading="lazy" width="230" height="280"></div>
-              <div class="piece-body">
-                <h3>Pirámide de tablas</h3>
-                <p class="piece-status">Planilla de stickers a la venta hoy.</p>
-                <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
-              </div>
-            </article>
+          <div class="collection-group" id="grupoStickers" data-group="stickers">
+            <h3 class="group-title">Disponibles ahora: stickers</h3>
+            <div class="collection-grid" id="collectionGrid">
+              <article class="piece-item" data-categories="stickers">
+                <div class="piece-stage stage-tenis"><img src="assets/sticker-dona.png" alt="Sticker de La Dona" loading="lazy" width="260" height="240"></div>
+                <div class="piece-body">
+                  <h3>La Dona</h3>
+                  <p class="piece-status">Sticker impreso, a la venta hoy.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
+                </div>
+              </article>
+              <article class="piece-item" data-categories="stickers">
+                <div class="piece-stage stage-coral"><img src="assets/sticker-sello.png" alt="Sticker del Sello SBNL" loading="lazy" width="320" height="160"></div>
+                <div class="piece-body">
+                  <h3>Sello SBNL</h3>
+                  <p class="piece-status">Sticker impreso, a la venta hoy.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
+                </div>
+              </article>
+              <article class="piece-item" data-categories="stickers">
+                <div class="piece-stage stage-casco"><img src="assets/sticker-flexible.png" alt="Sticker de la Tabla Chistosa" loading="lazy" width="210" height="280"></div>
+                <div class="piece-body">
+                  <h3>Tabla Chistosa</h3>
+                  <p class="piece-status">Sticker impreso, a la venta hoy.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
+                </div>
+              </article>
+              <article class="piece-item" data-categories="stickers">
+                <div class="piece-stage stage-rueda"><img src="assets/sticker-piramide.png" alt="Sticker de la Pirámide de tablas" loading="lazy" width="230" height="280"></div>
+                <div class="piece-body">
+                  <h3>Pirámide de tablas</h3>
+                  <p class="piece-status">Planilla de stickers impresa, a la venta hoy.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por Instagram →</a>
+                </div>
+              </article>
+            </div>
           </div>
+
+          <div class="collection-group" id="grupoPreventa" data-group="preventa">
+            <h3 class="group-title">Próximamente · Preventa 2027</h3>
+            <div class="collection-grid collection-grid-soon">
+              <article class="piece-item is-soon" data-categories="tablas">
+                <div class="piece-stage stage-tenis"><img src="assets/tabla-teal.webp" alt="Base de maple de las tablas de edición limitada" loading="lazy" width="1000" height="750"></div>
+                <div class="piece-body">
+                  <span class="piece-badge">Preventa 2027</span>
+                  <h3>Tablas</h3>
+                  <p class="piece-status">Edición limitada de maple con los diseños de Little Miss Tic Tac. Aún no están a la venta.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Avísame por Instagram →</a>
+                </div>
+              </article>
+              <article class="piece-item is-soon" data-categories="lijas">
+                <div class="piece-stage stage-casco">
+                  <svg class="lija-art" viewBox="0 0 120 200" role="img" aria-label="Ilustración de una lija para tabla de skate">
+                    <rect x="14" y="8" width="92" height="184" rx="46" fill="#1C1C1C" stroke="#1C1C1C" stroke-width="6"/>
+                    <g fill="#A29EB4" opacity="0.55"><circle cx="40" cy="48" r="2.4"/><circle cx="72" cy="40" r="2"/><circle cx="58" cy="76" r="2.4"/><circle cx="84" cy="96" r="2"/><circle cx="36" cy="112" r="2.2"/><circle cx="64" cy="132" r="2.4"/><circle cx="46" cy="160" r="2"/><circle cx="80" cy="162" r="2.2"/></g>
+                    <circle cx="60" cy="100" r="14" fill="#F7CB0D" stroke="#fff" stroke-width="4"/>
+                  </svg>
+                </div>
+                <div class="piece-body">
+                  <span class="piece-badge">Preventa 2027</span>
+                  <h3>Lijas</h3>
+                  <p class="piece-status">Lijas con los diseños de la colección. Aún no están a la venta.</p>
+                  <a class="piece-link" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Avísame por Instagram →</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <p class="filter-empty" id="filterEmpty" role="status" hidden>No hay piezas en esta categoría por ahora.</p>
 
           <div class="buy-actions">
             <a class="btn-board btn-ink" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Pedir por DM en Instagram</a>
             <a class="btn-board btn-outline" href="https://www.instagram.com/clubdeportivoskatenuevoleon/" target="_blank" rel="noopener noreferrer">Donar equipo o patrocinar (DM)</a>
           </div>
-          <p class="micro-note">Para comprar stickers, apartar tablas o donar equipo, manda un <strong>mensaje directo (DM) a Coach Jhon</strong> en el Instagram del <strong>Club Deportivo Skate Nuevo León</strong> (@clubdeportivoskatenuevoleon).</p>
+          <p class="micro-note">Para comprar stickers, avisarte de la preventa de tablas y lijas o donar equipo, manda un <strong>mensaje directo (DM) a Coach Jhon</strong> en el Instagram del <strong>Club Deportivo Skate Nuevo León</strong> (@clubdeportivoskatenuevoleon).</p>
         </div>
       </div>
     </section>
@@ -428,6 +477,7 @@
       <div>
         <p class="footer-brand">ELLAS PATINAN × SBNL</p>
         <p class="footer-note">Skateboarding Nuevo León es la selección oficial de Nuevo León en skateboarding. Club Deportivo Skate Nuevo León son las clases particulares de Coach Jhon.</p>
+        <p class="footer-note">Última actualización: <time datetime="2026-12-20">20 de diciembre de 2026</time>.</p>
       </div>
       <div class="footer-links">
         <a href="#taller">Arma y juega</a>
@@ -470,7 +520,7 @@
 
     <div class="touch-controls" id="touchControls">
       <div class="tc-left">
-        <button class="tc-btn" type="button" data-input="left" aria-label="Frenar">◀</button>
+        <button class="tc-btn" type="button" data-input="left" aria-label="Frenar y reversa">◀</button>
         <button class="tc-btn tc-big" type="button" data-input="right" aria-label="Avanzar">▶</button>
       </div>
       <div class="tc-right">

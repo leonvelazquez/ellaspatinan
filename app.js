@@ -49,28 +49,78 @@ function seeded(seed) {
   };
 }
 
-document.querySelectorAll('[data-dots]').forEach((section) => {
+// Decoración: cada punto/flor se coloca COMPLETO dentro de la sección y solo en
+// zonas libres (sin tocar textos, botones, imágenes ni lienzos). Si no hay hueco, no se dibuja.
+const BLOCKERS = 'h1,h2,h3,h4,p,a,button,img,canvas,figure,li,dl,details,summary,label,svg,.swipe-track,.expo-panel,.dona-spotlight,.arco-panel,.lab-grid,.timeline,.video-feature,.filter-bar,.hero-stage,.editorial-compare,.product-showcase,.collection-group';
+
+function buildDots(section) {
   const [seed, count, flowers] = section.dataset.dots.split(',').map(Number);
   const rnd = seeded(seed);
+  section.querySelectorAll(':scope > .dots').forEach((old) => old.remove());
+
+  const sr = section.getBoundingClientRect();
+  const W = sr.width;
+  const H = sr.height;
+  const GAP = 14;
+  const blocked = [];
+  section.querySelectorAll(BLOCKERS).forEach((el) => {
+    if (el.closest('.dots') || el.closest('.site-header')) return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    blocked.push({ l: r.left - sr.left - GAP, t: r.top - sr.top - GAP, r: r.right - sr.left + GAP, b: r.bottom - sr.top + GAP });
+  });
+  // El header fijo tapa los primeros ~84 px de la primera sección
+  if (sr.top > -84 && sr.top < 84) blocked.push({ l: -1, t: -1, r: W + 1, b: 84 - sr.top + GAP });
+  const placed = [];
+  const hits = (x, y, w, h, list) => list.some((q) => x < q.r && x + w > q.l && y < q.b && y + h > q.t);
+
   const layer = document.createElement('div');
   layer.className = 'dots';
   layer.setAttribute('aria-hidden', 'true');
   const sizes = [14, 20, 30, 44];
+
   for (let i = 0; i < count; i++) {
-    const el = document.createElement('span');
     const isFlower = i < flowers;
     const isBoard = !isFlower && i < flowers + 3;
-    el.className = 'dot' + (isFlower ? ' is-flower' : isBoard ? ' is-board' : '');
     const size = isFlower ? 34 + Math.round(rnd() * 20) : isBoard ? 54 + Math.round(rnd() * 18) : sizes[Math.floor(rnd() * sizes.length)];
-    const left = rnd() < 0.5 ? -1.5 + rnd() * 3.5 : 96.5 + rnd() * 3.5;
-    el.style.width = `${size}px`;
-    el.style.height = isBoard ? `${Math.round(size * 0.56)}px` : `${size}px`;
-    el.style.left = `${left}%`;
-    el.style.top = `${3 + rnd() * 92}%`;
+    const w = size;
+    const h = isBoard ? Math.round(size * 0.56) : size;
+    let spot = null;
+    for (let tries = 0; tries < 60 && !spot; tries++) {
+      const x = 6 + rnd() * Math.max(0, W - w - 12);
+      const y = 6 + rnd() * Math.max(0, H - h - 12);
+      if (x + w > W - 4 || y + h > H - 4) continue;
+      if (hits(x, y, w, h, blocked)) continue;
+      if (hits(x - 8, y - 8, w + 16, h + 16, placed)) continue;
+      spot = { x, y };
+    }
+    if (!spot) continue;
+    placed.push({ l: spot.x, t: spot.y, r: spot.x + w, b: spot.y + h });
+    const el = document.createElement('span');
+    el.className = 'dot' + (isFlower ? ' is-flower' : isBoard ? ' is-board' : '');
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    el.style.left = `${spot.x}px`;
+    el.style.top = `${spot.y}px`;
     el.style.animationDelay = `${(rnd() * 6).toFixed(2)}s`;
     layer.appendChild(el);
   }
   section.prepend(layer);
+}
+
+function buildAllDots() {
+  document.querySelectorAll('[data-dots]').forEach(buildDots);
+}
+buildAllDots();
+window.addEventListener('load', buildAllDots);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(buildAllDots);
+let dotsResizeTimer = 0;
+let dotsLastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === dotsLastWidth) return; // evita rehacer al ocultar la barra del navegador móvil
+  dotsLastWidth = window.innerWidth;
+  clearTimeout(dotsResizeTimer);
+  dotsResizeTimer = setTimeout(buildAllDots, 200);
 });
 
 // 3. Aparición suave al desplazarse (CSS nativo + IntersectionObserver)
@@ -102,9 +152,11 @@ if (swipeTrack && swipePrev && swipeNext) {
   swipeNext.addEventListener('click', () => swipeTrack.scrollBy({ left: stepPx, behavior: reduceMotion ? 'auto' : 'smooth' }));
 }
 
-// 5. Filtro de colección
+// 5. Filtro de colección (stickers disponibles vs. tablas y lijas en preventa)
 const filterTabs = document.querySelectorAll('.filter-tab');
 const pieces = document.querySelectorAll('.piece-item');
+const groups = document.querySelectorAll('.collection-group');
+const filterEmpty = document.getElementById('filterEmpty');
 filterTabs.forEach((btn) => {
   btn.addEventListener('click', () => {
     const filter = btn.dataset.filter;
@@ -117,6 +169,13 @@ filterTabs.forEach((btn) => {
       const cats = (piece.dataset.categories || '').split(' ');
       piece.classList.toggle('is-hidden', !(filter === 'todos' || cats.includes(filter)));
     });
+    let visible = 0;
+    groups.forEach((g) => {
+      const any = g.querySelector('.piece-item:not(.is-hidden)');
+      g.hidden = !any;
+      if (any) visible += 1;
+    });
+    if (filterEmpty) filterEmpty.hidden = visible > 0;
   });
 });
 
@@ -259,6 +318,42 @@ if (canvas && ctx) {
       c.restore();
     });
     c.restore();
+
+    // Tirador de tamaño (fuera del recorte para que nunca quede cortado)
+    if (o.selection && selected >= 0 && placed[selected]) {
+      const h = handleGeom(placed[selected]);
+      c.save();
+      c.beginPath();
+      c.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      c.fillStyle = '#E1503D';
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = '#fff';
+      c.stroke();
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2.5;
+      c.lineCap = 'round';
+      const a = h.r * 0.42;
+      c.beginPath();
+      c.moveTo(h.x - a, h.y + a); c.lineTo(h.x + a, h.y - a);
+      c.moveTo(h.x + a, h.y - a); c.lineTo(h.x + a * 0.2, h.y - a);
+      c.moveTo(h.x + a, h.y - a); c.lineTo(h.x + a, h.y - a * 0.2);
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  // Posición del tirador: esquina inferior derecha del sticker (con su giro)
+  function handleGeom(st) {
+    const css = canvas.getBoundingClientRect().width / canvas.width || 1;
+    const cos = Math.cos(st.rot), sin = Math.sin(st.rot);
+    const ox = st.w / 2 + 4, oy = st.h / 2 + 4;
+    return {
+      x: st.x + ox * cos - oy * sin,
+      y: st.y + ox * sin + oy * cos,
+      r: Math.max(13, 13 / css),
+      hit: Math.max(26, 24 / css)
+    };
   }
 
   function render(showSelection = true) {
@@ -290,7 +385,7 @@ if (canvas && ctx) {
     if (!labStatus) return;
     const n = placed.length;
     if (n === 0) labStatus.textContent = 'Tabla limpia. Toca un sticker para pegarlo.';
-    else if (n === 1) labStatus.textContent = '1 sticker en la tabla. Arrástralo o ajústalo con los botones.';
+    else if (n === 1) labStatus.textContent = '1 sticker en la tabla. Arrástralo, pellizca o usa el tirador rojo para cambiar su tamaño.';
     else labStatus.textContent = `${n} stickers en la tabla. Toca cualquiera para moverlo o quitarlo.`;
   }
 
@@ -351,8 +446,43 @@ if (canvas && ctx) {
     return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
   }
 
+  // Punteros activos (pellizco con dos dedos) y tirador de esquina
+  const pointers = new Map();
+  let pinch = null;
+  let resizing = null;
+
+  function applyScale(st, value) {
+    st.scale = Math.min(3.4, Math.max(0.3, value));
+    st.w = st.bw * st.scale;
+    st.h = st.bh * st.scale;
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     const p = pos(e);
+    pointers.set(e.pointerId, p);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+
+    // Segundo dedo: pellizco sobre el sticker seleccionado
+    if (pointers.size === 2 && selected >= 0) {
+      const [a, b] = [...pointers.values()];
+      pinch = { start: Math.hypot(a.x - b.x, a.y - b.y) || 1, scale: placed[selected].scale };
+      dragging = -1;
+      resizing = null;
+      return;
+    }
+
+    // Tirador de tamaño
+    if (selected >= 0) {
+      const st = placed[selected];
+      const h = handleGeom(st);
+      if (Math.hypot(p.x - h.x, p.y - h.y) <= h.hit) {
+        resizing = { id: e.pointerId, start: Math.hypot(p.x - st.x, p.y - st.y) || 1, scale: st.scale };
+        dragging = -1;
+        e.preventDefault();
+        return;
+      }
+    }
+
     let found = -1;
     for (let i = placed.length - 1; i >= 0; i--) {
       const s = placed[i];
@@ -365,7 +495,6 @@ if (canvas && ctx) {
       dragging = selected;
       dragDX = p.x - pick.x;
       dragDY = p.y - pick.y;
-      canvas.setPointerCapture(e.pointerId);
     } else {
       selected = -1;
     }
@@ -373,24 +502,41 @@ if (canvas && ctx) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (dragging === -1) return;
+    if (!pointers.has(e.pointerId)) return;
     const p = pos(e);
+    pointers.set(e.pointerId, p);
+
+    if (pinch && pointers.size >= 2 && selected >= 0) {
+      const [a, b] = [...pointers.values()];
+      applyScale(placed[selected], pinch.scale * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.start));
+      render();
+      return;
+    }
+    if (resizing && resizing.id === e.pointerId && selected >= 0) {
+      const st = placed[selected];
+      applyScale(st, resizing.scale * (Math.hypot(p.x - st.x, p.y - st.y) / resizing.start));
+      render();
+      return;
+    }
+    if (dragging === -1) return;
     placed[dragging].x = p.x - dragDX;
     placed[dragging].y = p.y - dragDY;
     render();
   });
 
-  const stopDrag = () => { dragging = -1; };
+  const stopDrag = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (resizing && resizing.id === e.pointerId) resizing = null;
+    if (pointers.size === 0) dragging = -1;
+  };
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
 
   // Escala uniforme: nunca se deforma; si crece de más, la tabla la recorta
   function rescale(factor) {
     if (selected < 0) return;
-    const s = placed[selected];
-    s.scale = Math.min(3.4, Math.max(0.3, s.scale * factor));
-    s.w = s.bw * s.scale;
-    s.h = s.bh * s.scale;
+    applyScale(placed[selected], placed[selected].scale * factor);
     render();
   }
 

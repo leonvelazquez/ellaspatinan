@@ -10,6 +10,7 @@
   const W = 960;
   const H = 540;
   const G = 440;           // altura del piso base
+  const MIN_X = 70;           // límite izquierdo en reversa
   const HW = 44;           // mitad de la distancia entre ruedas
   const BLOCK = 28;        // un escalón más alto que esto exige saltar
   const GRAV = 1800;
@@ -195,18 +196,21 @@
     if (p.bail > 0) p.bail = Math.max(0, p.bail - dt);
     const control = p.bail < 0.45;
     const maxV = reduce ? 230 : 300;
+    const maxRev = reduce ? 90 : 130;
 
     if (control) {
       if (input.right) {
         p.vx = Math.min(maxV, p.vx + (p.grounded ? 620 : 240) * dt);
         st.started = true;
       } else if (input.left) {
-        p.vx = Math.max(0, p.vx - (p.grounded ? 1000 : 200) * dt);
+        // Frena si va hacia adelante; si ya está detenida, retrocede (reversa lenta)
+        const pull = p.vx > 0 ? (p.grounded ? 1000 : 200) : (p.grounded ? 480 : 160);
+        p.vx = Math.max(-maxRev, p.vx - pull * dt);
       } else if (p.grounded) {
-        p.vx = Math.max(0, p.vx - 140 * dt);
+        p.vx = p.vx > 0 ? Math.max(0, p.vx - 140 * dt) : Math.min(0, p.vx + 220 * dt);
       }
     } else {
-      p.vx = Math.max(0, p.vx - 600 * dt);
+      p.vx = p.vx > 0 ? Math.max(0, p.vx - 600 * dt) : Math.min(0, p.vx + 600 * dt);
     }
 
     // Salto (con tolerancia al borde)
@@ -237,6 +241,17 @@
 
     // Movimiento horizontal con choque contra escalones altos
     let dx = p.vx * dt;
+    // Reversa: se detiene ante escalones altos y en el borde izquierdo del nivel
+    while (dx < 0) {
+      const s = Math.min(-dx, 4);
+      dx += s;
+      const nx = p.x - s;
+      if (nx < MIN_X || p.y - groundAt(nx - HW) > BLOCK) {
+        p.vx = 0;
+        break;
+      }
+      p.x = nx;
+    }
     while (dx > 0) {
       const s = Math.min(dx, 4);
       dx -= s;
@@ -263,7 +278,7 @@
         p.air = 0;
         p.jumpCut = false;
         p.takeoffY = p.y;
-        const launch = Math.tan(p.ang) * p.vx * 2.4;
+        const launch = Math.tan(p.ang) * Math.max(0, p.vx) * 2.4;
         p.vy = Math.max(-520, Math.min(200, launch));
       } else {
         p.y = ay;
@@ -651,8 +666,8 @@
   function setHint() {
     const touch = window.matchMedia('(pointer: coarse)').matches;
     els.hint.textContent = touch
-      ? 'Mantén ▶ para avanzar · Salto para saltar · Truco o Giro en el aire'
-      : 'Flechas ← → avanzar · ↑ o Espacio saltar · ↓ truco · X giro (en el aire)';
+      ? 'Mantén ▶ para avanzar y ◀ para frenar o ir en reversa · Salto para saltar · Truco o Giro en el aire'
+      : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco · X giro (en el aire)';
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 7000);
   }
