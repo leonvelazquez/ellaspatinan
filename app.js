@@ -59,10 +59,12 @@ document.querySelectorAll('[data-dots]').forEach((section) => {
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
     const isFlower = i < flowers;
-    el.className = 'dot' + (isFlower ? ' is-flower' : '');
-    const size = isFlower ? 34 + Math.round(rnd() * 22) : sizes[Math.floor(rnd() * sizes.length)];
-    const left = rnd() < 0.5 ? -1.5 + rnd() * 3.5 : 97 + rnd() * 3.5;
-    el.style.width = el.style.height = `${size}px`;
+    const isBoard = !isFlower && i < flowers + 3;
+    el.className = 'dot' + (isFlower ? ' is-flower' : isBoard ? ' is-board' : '');
+    const size = isFlower ? 34 + Math.round(rnd() * 20) : isBoard ? 54 + Math.round(rnd() * 18) : sizes[Math.floor(rnd() * sizes.length)];
+    const left = rnd() < 0.5 ? -1.5 + rnd() * 3.5 : 96.5 + rnd() * 3.5;
+    el.style.width = `${size}px`;
+    el.style.height = isBoard ? `${Math.round(size * 0.56)}px` : `${size}px`;
     el.style.left = `${left}%`;
     el.style.top = `${3 + rnd() * 92}%`;
     el.style.animationDelay = `${(rnd() * 6).toFixed(2)}s`;
