@@ -217,12 +217,13 @@
       p.vx = p.vx > 0 ? Math.max(0, p.vx - 600 * dt) : Math.min(0, p.vx + 600 * dt);
     }
 
-    // Salto (con tolerancia al borde)
-    if (jumpBuf > 0 && control && (p.grounded || p.coyote > 0)) {
+    // Salto (con tolerancia al borde). Truco y Giro desde el piso brincan solos.
+    const wantsTrick = trickBuf > 0 || spinBuf > 0;
+    if ((jumpBuf > 0 || wantsTrick) && control && (p.grounded || p.coyote > 0)) {
       p.vy = Math.min(p.vy, 0) * 0.3 - JUMP;
       p.grounded = false;
       p.coyote = 0;
-      p.jumpCut = false;
+      p.jumpCut = jumpBuf <= 0; // el brinco automático va a altura completa
       p.air = 0;
       p.takeoffY = p.y;
       jumpBuf = 0;
@@ -234,8 +235,11 @@
 
     // Trucos en el aire
     if (!p.grounded && control) {
-      if (trickBuf > 0 && !p.flipping) { p.flipping = true; p.flipT = 0; trickBuf = 0; }
-      if (spinBuf > 0 && !p.spinning) { p.spinning = true; p.spinT = 0; spinBuf = 0; }
+      let started = false;
+      if (trickBuf > 0 && !p.flipping) { p.flipping = true; p.flipT = 0; trickBuf = 0; started = true; }
+      if (spinBuf > 0 && !p.spinning) { p.spinning = true; p.spinT = 0; spinBuf = 0; started = true; }
+      // Impulso extra para que el truco alcance a completarse antes de caer
+      if (started) { p.vy = Math.min(p.vy, -430); p.jumpCut = true; }
     }
     if (p.flipping) p.flipT = Math.min(1, p.flipT + dt / FLIP_D);
     if (p.spinning) {
@@ -716,10 +720,10 @@
   function setHint() {
     const touch = window.matchMedia('(pointer: coarse)').matches;
     els.hint.textContent = touch
-      ? 'Mantén ▶ para avanzar. Salta y, en el aire, toca Truco o Giro'
-      : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco · X giro (en el aire)';
+      ? '▶ avanza · Salto brinca · Truco voltea tu tabla · Giro la hace girar'
+      : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco (voltea la tabla) · X giro';
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 7000);
+    hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 10000);
   }
 
   function open(opts) {

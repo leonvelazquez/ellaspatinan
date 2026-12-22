@@ -191,28 +191,6 @@ filterTabs.forEach((btn) => {
   });
 });
 
-// 6. YouTube facade (youtube-nocookie solo tras clic)
-const ytFacade = document.getElementById('ytFacade');
-const ytPlayBtn = document.getElementById('ytPlayBtn');
-const ytNote = document.getElementById('ytNote');
-if (ytFacade && ytPlayBtn) {
-  ytPlayBtn.addEventListener('click', () => {
-    const videoId = (ytFacade.dataset.youtubeId || '').trim();
-    if (videoId) {
-      const iframe = document.createElement('iframe');
-      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
-      iframe.title = 'La historia en video';
-      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-      iframe.allowFullscreen = true;
-      ytFacade.innerHTML = '';
-      ytFacade.appendChild(iframe);
-      if (ytNote) ytNote.textContent = 'Reproduciendo desde youtube-nocookie.com.';
-    } else {
-      ytFacade.innerHTML = '<div class="yt-placeholder-msg"><strong>Video pendiente</strong><span>Cuando se publique, basta escribir el ID en <code>data-youtube-id</code>.</span></div>';
-    }
-  });
-}
-
 // 7. Taller 2D
 const canvas = document.getElementById('deckCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
