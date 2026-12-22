@@ -1688,12 +1688,8 @@ h3 {
     display: grid;
     grid-template-columns: auto auto;
     align-items: center;
+    justify-items: center;
     gap: 0.5rem 0.7rem;
-  }
-
-  .tc-right .tc-big {
-    grid-column: 2;
-    grid-row: 1 / span 2;
   }
 
   .game-btn {
@@ -1772,4 +1768,11 @@ h3 {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+.tc-btn.tc-roll {
+  width: auto;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
 }

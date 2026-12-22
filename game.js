@@ -92,10 +92,11 @@
   let msgTimer = 0;
   let hintTimer = 0;
 
-  const input = { left: false, right: false, jump: false, trick: false, spin: false };
+  const input = { left: false, right: false, jump: false, trick: false, spin: false, roll: false };
   let jumpBuf = 0;
   let trickBuf = 0;
   let spinBuf = 0;
+  let rollBuf = 0;
 
   let p = null;
   let st = null;
@@ -106,7 +107,8 @@
   function newState() {
     p = {
       x: 140, y: G, vx: 0, vy: 0, grounded: true, ang: 0,
-      flipping: false, flipT: 0, spinning: false, spinT: 0,
+      flipping: false, flipT: 0, spinning: false, spinT: 0, rolling: false, rollT: 0,
+      flipN: 0, spinN: 0, rollN: 0, // vueltas pedidas: 1 sencillo, 2 doble
       jumpCut: false, coyote: 0, air: 0, bail: 0, takeoffY: G
     };
     st = { got: 0, tricks: 0, done: false, hitShown: 0, started: false };
@@ -164,6 +166,13 @@
     showMessage('¡Se vale caer! Otra vez', 1500);
   }
 
+  // Cada truco: su botón, cuánto dura una vuelta y sus variables
+  const TRICKS = [
+    { buf: 'trick', name: 'Kickflip', d: FLIP_D, on: 'flipping', t: 'flipT', n: 'flipN' },
+    { buf: 'spin', name: '360 Shove it', d: SPIN_D, on: 'spinning', t: 'spinT', n: 'spinN' },
+    { buf: 'roll', name: 'Marometa', d: SPIN_D, on: 'rolling', t: 'rollT', n: 'rollN' }
+  ];
+
   function land(contact) {
     p.y = contact;
     p.grounded = true;
@@ -171,19 +180,21 @@
     p.jumpCut = false;
     const airTime = p.air;
     let bad = false;
-    let flips = 0;
-    let spins = 0;
-    if (p.flipping) { if (p.flipT >= 0.7) flips = 1; else bad = true; }
-    if (p.spinning) { if (p.spinT >= 0.7) spins = 1; else bad = true; }
-    p.flipping = false; p.flipT = 0;
-    p.spinning = false; p.spinT = 0;
+    const done = [];
+    let turns = 0;
+    TRICKS.forEach((t) => {
+      if (!p[t.on]) return;
+      const n = p[t.n];
+      if (p[t.t] >= n - 0.3) { done.push(n > 1 ? `Doble ${t.name.toLowerCase()}` : t.name); turns += n; } else bad = true;
+      p[t.on] = false; p[t.t] = 0; p[t.n] = 0;
+    });
     p.air = 0;
     if (bad) {
       bailNow();
-    } else if (flips || spins) {
-      st.tricks += flips + spins;
-      showMessage(flips && spins ? '¡Truco y giro!' : flips ? '¡Kickflip!' : '¡360 shove it!', 1300);
-      burst(p.x, p.y - 20, COLORS.casco, 14);
+    } else if (done.length) {
+      st.tricks += turns;
+      showMessage(`¡${done.join(' + ')}!`, 1400);
+      burst(p.x, p.y - 20, COLORS.casco, 10 + turns * 4);
       updateHud();
     } else if (airTime > 0.45) {
       showMessage('¡Ollie!', 1000);
@@ -197,6 +208,7 @@
     jumpBuf = Math.max(0, jumpBuf - dt);
     trickBuf = Math.max(0, trickBuf - dt);
     spinBuf = Math.max(0, spinBuf - dt);
+    rollBuf = Math.max(0, rollBuf - dt);
     if (p.bail > 0) p.bail = Math.max(0, p.bail - dt);
     const control = p.bail < 0.45;
     const maxV = reduce ? 230 : 300;
@@ -217,8 +229,8 @@
       p.vx = p.vx > 0 ? Math.max(0, p.vx - 600 * dt) : Math.min(0, p.vx + 600 * dt);
     }
 
-    // Salto (con tolerancia al borde). Truco y Giro desde el piso brincan solos.
-    const wantsTrick = trickBuf > 0 || spinBuf > 0;
+    // Salto (con tolerancia al borde). Los trucos desde el piso brincan solos.
+    const wantsTrick = trickBuf > 0 || spinBuf > 0 || rollBuf > 0;
     if ((jumpBuf > 0 || wantsTrick) && control && (p.grounded || p.coyote > 0)) {
       p.vy = Math.min(p.vy, 0) * 0.3 - JUMP;
       p.grounded = false;
@@ -233,16 +245,26 @@
       p.jumpCut = true;
     }
 
-    // Trucos en el aire
+    // Trucos en el aire. Tocar otra vez el mismo botón lo hace doble.
     if (!p.grounded && control) {
-      let started = false;
-      if (trickBuf > 0 && !p.flipping) { p.flipping = true; p.flipT = 0; trickBuf = 0; started = true; }
-      if (spinBuf > 0 && !p.spinning) { p.spinning = true; p.spinT = 0; spinBuf = 0; started = true; }
-      // Impulso extra para que el truco alcance a completarse antes de caer
-      if (started) { p.vy = Math.min(p.vy, -430); p.jumpCut = true; }
+      const pressed = { trick: trickBuf > 0, spin: spinBuf > 0, roll: rollBuf > 0 };
+      TRICKS.forEach((t) => {
+        if (!pressed[t.buf] || p[t.n] >= 2) return;
+        p[t.n] += 1;
+        p[t.on] = true;
+        // Impulso para que las vueltas que faltan alcancen antes de caer
+        const need = (p[t.n] - p[t.t] - 0.2) * t.d * (p[t.n] > 1 ? 0.7 : 1);
+        p.vy = Math.min(p.vy, -Math.max(430, (GRAV * need) / 2));
+        p.jumpCut = true;
+      });
+      if (pressed.trick) trickBuf = 0;
+      if (pressed.spin) spinBuf = 0;
+      if (pressed.roll) rollBuf = 0;
     }
-    if (p.flipping) p.flipT = Math.min(1, p.flipT + dt / FLIP_D);
-    if (p.spinning) p.spinT = Math.min(1, p.spinT + dt / SPIN_D);
+    TRICKS.forEach((t) => {
+      // el doble gira más rápido
+      if (p[t.on]) p[t.t] = Math.min(p[t.n], p[t.t] + dt / (t.d * (p[t.n] > 1 ? 0.7 : 1)));
+    });
 
     // Movimiento horizontal con choque contra escalones altos
     let dx = p.vx * dt;
@@ -399,7 +421,8 @@
       c.restore();
     }
 
-    let rot = p.ang;
+    // Marometa: la tabla da la vuelta hacia adelante
+    let rot = p.ang + (p.rolling ? p.rollT * Math.PI * 2 : 0);
     if (p.bail > 0) rot += Math.sin(p.bail * 28) * 0.35 * Math.min(1, p.bail * 2);
 
     c.save();
@@ -604,7 +627,8 @@
     ArrowLeft: 'left', KeyA: 'left',
     ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
     ArrowDown: 'trick', KeyS: 'trick', KeyZ: 'trick',
-    KeyX: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin'
+    KeyX: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin',
+    KeyC: 'roll', KeyM: 'roll'
   };
 
   function press(name, down) {
@@ -613,6 +637,7 @@
       if (name === 'jump') jumpBuf = 0.14;
       if (name === 'trick') trickBuf = 0.18;
       if (name === 'spin') spinBuf = 0.18;
+      if (name === 'roll') rollBuf = 0.18;
     }
   }
 
@@ -691,7 +716,7 @@
   function togglePause() {
     if (st.done) return;
     paused = !paused;
-    jumpBuf = trickBuf = spinBuf = 0;
+    jumpBuf = trickBuf = spinBuf = rollBuf = 0;
     els.pause.textContent = paused ? 'Seguir' : 'Pausa';
     if (paused) {
       releaseAll();
@@ -731,8 +756,8 @@
   function setHint() {
     const touch = window.matchMedia('(pointer: coarse)').matches;
     els.hint.textContent = touch
-      ? '▶ avanza · Salto brinca · Truco voltea tu tabla · Giro la hace girar'
-      : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco (voltea la tabla) · X giro';
+      ? 'Truco, Giro y Marometa brincan solos · Toca dos veces para hacerlo doble'
+      : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco · X giro · C marometa · repite para doble';
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 10000);
   }
