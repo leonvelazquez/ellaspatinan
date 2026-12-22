@@ -30,7 +30,7 @@
   <meta name="twitter:image" content="https://ellaspatinan.mx/assets/og-ellas-patinan-v2.jpg">
 
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=6.2">
 
   <!-- Datos estructurados estáticos (cero cookies, cero peticiones externas). Evento de la Expo: se agrega con fecha completa cuando se confirme. -->
   <script type="application/ld+json">
@@ -56,7 +56,7 @@
         "isPartOf": { "@id": "https://ellaspatinan.mx/#website" },
         "about": { "@id": "https://ellaspatinan.mx/#sbnl" },
         "inLanguage": "es-MX",
-        "dateModified": "2026-12-20"
+        "dateModified": "2026-12-22"
       },
       {
         "@type": "SportsOrganization",
@@ -209,8 +209,8 @@
           </div>
 
           <div class="lab-stage">
-            <canvas id="deckCanvas" width="760" height="440" aria-label="Lienzo para decorar tu tabla con stickers"></canvas>
-            <p class="lab-hint" id="labStatus">1 sticker en la tabla. Arrástralo o ajústalo con los botones.</p>
+            <canvas id="deckCanvas" width="760" height="440" tabindex="0" role="application" aria-label="Tu tabla con stickers. Usa las flechas para mover el sticker elegido y Suprimir para quitarlo"></canvas>
+            <p class="lab-hint" id="labStatus" role="status">1 sticker en la tabla. Arrástralo o ajústalo con los botones.</p>
             <div class="stage-actions">
               <button class="btn-board btn-ink" type="button" id="labNext">Siguiente: ¡a rodar! →</button>
               <button class="btn-board btn-outline" type="button" id="labDownload">Descargar mi tabla</button>
@@ -329,7 +329,7 @@
 
           <div class="video-feature">
             <h3>La historia en video</h3>
-            <div class="yt-facade" id="ytFacade" data-youtube-id="h9omxDKuZhQ">
+            <div class="yt-facade" id="ytFacade" data-youtube-id="wAQLMlq_a_A">
               <img src="assets/video-historia-poster.jpg" alt="Portada del video La historia de Ellas Patinan: del cuaderno a la pista" loading="lazy" width="1280" height="720">
               <button class="yt-play" id="ytPlayBtn" type="button" aria-label="Reproducir video en YouTube modo privacidad">
                 <span aria-hidden="true">▶</span><span>Ver la historia</span>
@@ -378,11 +378,11 @@
         </ul>
 
         <div class="collection reveal" id="coleccion">
-          <div class="filter-bar" role="tablist" aria-label="Filtrar productos a la venta">
-            <button class="filter-tab is-active" type="button" role="tab" aria-selected="true" data-filter="todos">Todos</button>
-            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="stickers">Stickers</button>
-            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="tablas">Tablas</button>
-            <button class="filter-tab" type="button" role="tab" aria-selected="false" data-filter="lijas">Lijas</button>
+          <div class="filter-bar" role="group" aria-label="Filtrar productos a la venta">
+            <button class="filter-tab is-active" type="button" aria-pressed="true" data-filter="todos">Todos</button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-filter="stickers">Stickers</button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-filter="tablas">Tablas</button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-filter="lijas">Lijas</button>
           </div>
 
           <div class="product-showcase">
@@ -481,7 +481,7 @@
       <div>
         <p class="footer-brand">ELLAS PATINAN × SBNL</p>
         <p class="footer-note">Skateboarding Nuevo León es la selección oficial de Nuevo León en skateboarding. Club Deportivo Skate Nuevo León son las clases particulares de Coach Jhon.</p>
-        <p class="footer-note">Última actualización: <time datetime="2026-12-20">20 de diciembre de 2026</time>.</p>
+        <p class="footer-note">Última actualización: <time datetime="2026-12-22">22 de diciembre de 2026</time>.</p>
       </div>
       <div class="footer-links">
         <a href="#taller">Arma y juega</a>
@@ -507,7 +507,7 @@
     </div>
 
     <div class="game-wrap" id="gameWrap">
-      <canvas id="gameCanvas" aria-label="Pista de skate: tu tabla rueda hacia la derecha"></canvas>
+      <canvas id="gameCanvas" tabindex="-1" aria-label="Pista de skate: tu tabla rueda hacia la derecha"></canvas>
       <div class="game-message" id="gameMessage" role="status" aria-live="polite"></div>
       <div class="game-hint" id="gameHint"></div>
       <div class="game-end" id="gameEnd" hidden>
@@ -519,8 +519,6 @@
         </div>
       </div>
     </div>
-
-    <div class="game-rotate"><p>Gira tu teléfono para jugar</p></div>
 
     <div class="touch-controls" id="touchControls">
       <div class="tc-left">
@@ -535,6 +533,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=6.2"></script>
 </body>
 </html>

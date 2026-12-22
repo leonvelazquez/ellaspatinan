@@ -7,8 +7,9 @@
 (function () {
   'use strict';
 
-  const W = 960;
-  const H = 540;
+  let W = 960;             // ancho visible del mundo (se ajusta a la pantalla)
+  let H = 540;             // borde inferior visible del mundo
+  let TOP = 0;             // borde superior visible del mundo (negativo = más cielo)
   const G = 440;           // altura del piso base
   const MIN_X = 70;           // límite izquierdo en reversa
   const HW = 44;           // mitad de la distancia entre ruedas
@@ -18,6 +19,7 @@
   const STEP = 1 / 60;
   const FLIP_D = 0.5;
   const SPIN_D = 0.6;
+  const DECK_W = 150;      // ancho de la tabla en la pista
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const COLORS = {
@@ -48,7 +50,9 @@
     flat(560);
     slope(270, -130); wall(130);
     flat(900);
-    return { pts, end: cx - 480, marks };
+    const end = cx - 480;
+    flat(900); // piso de sobra detrás de la meta para pantallas anchas
+    return { pts, end, marks };
   }
 
   const level = buildLevel();
@@ -125,7 +129,7 @@
     let s = 11;
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < 42; i++) {
-      bgDots.push({ x: rnd() * 3000, y: 20 + rnd() * 300, r: 6 + rnd() * 16, f: 0.15 + rnd() * 0.35, flower: i % 9 === 0 });
+      bgDots.push({ x: rnd() * 3000, y: rnd(), r: 6 + rnd() * 16, f: 0.15 + rnd() * 0.35, flower: i % 9 === 0 });
     }
   }
 
@@ -276,8 +280,9 @@
         // el piso se acabó: despegue
         p.grounded = false;
         p.air = 0;
-        p.jumpCut = false;
         p.takeoffY = p.y;
+        // La rampa ya da su impulso: soltar Salto no debe recortarlo
+        p.jumpCut = true;
         const launch = Math.tan(p.ang) * Math.max(0, p.vx) * 2.4;
         p.vy = Math.max(-520, Math.min(200, launch));
       } else {
@@ -422,30 +427,33 @@
     const art = sy >= 0 ? deckArt : underArt;
     c.translate(0, -31);
     c.scale(1, Math.max(0.06, Math.abs(sy)));
-    c.drawImage(art, -art.width / 2, -art.height / 2);
+    const dh = (DECK_W * art.height) / art.width;
+    c.drawImage(art, -DECK_W / 2, -dh / 2, DECK_W, dh);
     c.restore();
   }
 
   function draw() {
     if (!ctx) return;
-    const camX = Math.max(0, Math.min(p.x - 300, level.end + 700 - W));
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    const camX = Math.max(0, Math.min(p.x - Math.min(300, W * 0.32), level.end + 460 - W * 0.5));
+    ctx.setTransform(scale, 0, 0, scale, 0, -TOP * scale);
+    ctx.clearRect(0, TOP, W, H - TOP);
 
     // fondo mango con puntos suaves para que destaquen los stickers recolectables
     ctx.fillStyle = COLORS.mango;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, TOP, W, H - TOP);
+    const sky = 320 - TOP;
     bgDots.forEach((d) => {
       const x = ((d.x - camX * d.f) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      const dy = TOP + 20 + d.y * (sky - 20);
       if (d.flower) {
         ctx.globalAlpha = 0.72;
-        daisy(ctx, x, d.y, d.r * 3.0);
+        daisy(ctx, x, dy, d.r * 3.0);
         ctx.globalAlpha = 1;
       } else {
         ctx.globalAlpha = 0.28;
         ctx.fillStyle = COLORS.dot;
         ctx.beginPath();
-        ctx.arc(x, d.y, d.r, 0, Math.PI * 2);
+        ctx.arc(x, dy, d.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
       }
@@ -457,7 +465,6 @@
     let started = false;
     for (let i = 0; i < pts.length; i++) {
       const [x, y] = pts[i];
-      if (x < camX - 500 || x > camX + W + 500) continue;
       if (!started) { ctx.moveTo(x - camX, y); started = true; } else ctx.lineTo(x - camX, y);
     }
     ctx.save();
@@ -465,8 +472,9 @@
     ctx.lineWidth = 6;
     ctx.strokeStyle = COLORS.tinta;
     ctx.stroke();
-    ctx.lineTo(W + 600, H + 40);
-    ctx.lineTo(-600, H + 40);
+    const lastX = pts[pts.length - 1][0] - camX;
+    ctx.lineTo(lastX, H + 40);
+    ctx.lineTo(pts[0][0] - camX, H + 40);
     ctx.closePath();
     ctx.fillStyle = COLORS.rueda;
     ctx.fill();
@@ -475,9 +483,9 @@
     // textura de puntos en el piso
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     const first = Math.floor((camX - 40) / 110);
-    for (let i = first; i < first + 12; i++) {
+    for (let i = first; i < first + Math.ceil(W / 110) + 2; i++) {
       const x = i * 110 + ((i * 53) % 40);
-      const y = groundAt(x) + 34 + ((i * 37) % 44);
+      const y = groundAt(x) + 34 + ((i * 37) % Math.max(44, H - G - 50));
       if (y < H) {
         ctx.beginPath();
         ctx.arc(x - camX, y, 5 + (i % 3) * 2, 0, Math.PI * 2);
@@ -517,7 +525,7 @@
     pickups.forEach((cItem) => {
       if (cItem.got) return;
       const img = images[cItem.key];
-      if (!img) return;
+      if (!img || !img.naturalWidth) return; // aún carga o falló: no detiene el juego
       const sx = cItem.x - camX;
       if (sx < -80 || sx > W + 80) return;
       const bob = reduce ? 0 : Math.sin(frames / 18 + cItem.ph) * 6;
@@ -561,11 +569,26 @@
   function resize() {
     if (!els) return;
     const r = els.wrap.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(320, Math.round(r.width * dpr));
-    els.canvas.width = w;
-    els.canvas.height = Math.round((w * H) / W);
-    scale = els.canvas.width / W;
+    // El lienzo llena la pantalla. El piso reserva espacio para los botones táctiles
+    // para que nunca tapen la tabla.
+    const ctl = els.touch.offsetHeight ? els.touch.offsetHeight + 34 : 0;
+    const minW = r.width < r.height ? 600 : 960;
+    const css = Math.min(r.width / minW, (r.height - ctl) / 430);
+    const floor = Math.max(100 * css, ctl, r.height > r.width ? r.height * 0.24 : 0);
+    W = r.width / css;
+    H = G + floor / css;
+    TOP = H - r.height / css;
+    els.canvas.width = Math.round(r.width * dpr);
+    els.canvas.height = Math.round(r.height * dpr);
+    scale = css * dpr;
+    const px = Math.ceil(DECK_W * scale);
+    if (!deckArt || deckArt.width !== px) {
+      deckArt = window.SBNLDeck.snapshot(px);
+      underArt = window.SBNLDeck.snapshot(px, '#FFFFFF');
+    }
+    draw();
   }
 
   // ---------- Entradas ----------
@@ -588,7 +611,11 @@
 
   function onKeyDown(e) {
     if (e.code === 'Escape') { close(); return; }
-    if (e.code === 'KeyP') { togglePause(); return; }
+    if (e.code === 'Tab') { trapFocus(e); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
+    // En pausa o en la meta el teclado opera los botones, no la tabla
+    if (paused || st.done) return;
     const name = KEYMAP[e.code];
     if (!name) return;
     e.preventDefault();
@@ -598,8 +625,19 @@
   function onKeyUp(e) {
     const name = KEYMAP[e.code];
     if (!name) return;
-    e.preventDefault();
+    if (!paused && !st.done) e.preventDefault();
     press(name, false);
+  }
+
+  // El foco se queda dentro del juego mientras está abierto
+  function trapFocus(e) {
+    const list = [...els.overlay.querySelectorAll('button, a[href]')].filter((el) => el.offsetParent !== null
+      && (els.end.hidden || els.end.contains(el) || el === els.exit));
+    if (!list.length) return;
+    e.preventDefault();
+    const i = list.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i + 1) % list.length;
+    list[next].focus();
   }
 
   function releaseAll() {
@@ -636,13 +674,23 @@
   }
 
   function togglePause() {
+    if (st.done) return;
     paused = !paused;
+    jumpBuf = trickBuf = spinBuf = 0;
     els.pause.textContent = paused ? 'Seguir' : 'Pausa';
-    if (paused) releaseAll();
+    if (paused) {
+      releaseAll();
+      clearTimeout(msgTimer);
+      els.message.textContent = 'En pausa';
+      els.message.classList.add('is-on');
+    } else {
+      els.message.classList.remove('is-on');
+      els.pause.blur();
+    }
   }
 
   function onVisibility() {
-    if (document.hidden) releaseAll();
+    if (document.hidden && !paused) togglePause(); // al cambiar de app, la partida espera
   }
 
   // ---------- Abrir / cerrar ----------
@@ -659,14 +707,16 @@
     acc = 0;
     paused = false;
     els.pause.textContent = 'Pausa';
+    els.message.classList.remove('is-on');
     releaseAll();
     setHint();
+    els.canvas.focus({ preventScroll: true });
   }
 
   function setHint() {
     const touch = window.matchMedia('(pointer: coarse)').matches;
     els.hint.textContent = touch
-      ? 'Mantén ▶ para avanzar y ◀ para frenar o ir en reversa · Salto para saltar · Truco o Giro en el aire'
+      ? 'Mantén ▶ para avanzar. Salta y, en el aire, toca Truco o Giro'
       : 'Flechas → avanzar, ← frenar y reversa · ↑ o Espacio saltar · ↓ truco · X giro (en el aire)';
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => { els.hint.textContent = ''; }, 7000);
@@ -702,8 +752,8 @@
     });
     if (document.fonts && document.fonts.load) document.fonts.load('800 26px Jost');
 
-    deckArt = window.SBNLDeck.snapshot(150);
-    underArt = window.SBNLDeck.snapshot(150, '#FFFFFF');
+    deckArt = null; // se dibuja en resize() con la resolución de la pantalla
+    underArt = null;
 
     makeBgDots();
     newState();
@@ -737,7 +787,7 @@
     setHint();
     running = true;
     raf = requestAnimationFrame(frame);
-    els.exit.focus();
+    els.canvas.focus({ preventScroll: true });
   }
 
   function close() {

@@ -70,7 +70,8 @@ a {
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
-.swipe-track:focus-visible {
+.swipe-track:focus-visible,
+#deckCanvas:focus-visible {
   outline: 4px solid #006EB4;
   outline-offset: 4px;
 }
@@ -516,8 +517,8 @@ h3 {
 }
 
 .swatch {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   background: var(--swatch);
   border: 3px solid var(--lmt-tinta);
@@ -1393,7 +1394,6 @@ h3 {
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 .game-overlay[hidden] {
@@ -1442,10 +1442,8 @@ h3 {
 
 .game-wrap {
   position: relative;
-  width: min(100vw, calc(100dvh * 16 / 9));
-  max-height: 100dvh;
-  aspect-ratio: 16 / 9;
-  border-radius: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -1481,7 +1479,9 @@ h3 {
 .game-hint {
   position: absolute;
   left: 50%;
-  bottom: 6%;
+  top: calc(env(safe-area-inset-top) + 68px);
+  width: max-content;
+  max-width: calc(100% - 2rem);
   transform: translateX(-50%);
   background: rgba(255, 255, 255, 0.92);
   border: 3px solid var(--lmt-tinta);
@@ -1529,26 +1529,6 @@ h3 {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   justify-content: center;
-}
-
-.game-rotate {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  background: var(--bg);
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 1.4rem;
-  font-weight: 800;
-  padding: 2rem;
-}
-
-@media (orientation: portrait) and (max-width: 600px) {
-  .game-rotate {
-    display: flex;
-  }
 }
 
 .touch-controls {
@@ -1750,6 +1730,64 @@ h3 {
   }
 }
 
+/* Zona de toque cómoda en ligas sueltas (dedos en iPad y teléfono) */
+.piece-link,
+.card-link,
+.hero-link,
+.dona-links a,
+.footer-links a,
+.tone-tinta summary {
+  padding-block: 0.7rem;
+}
+
+.btn-text {
+  min-height: 44px;
+}
+
+#gameCanvas:focus {
+  outline: none;
+}
+
+/* Juego en teléfono vertical: los cinco botones caben sin encimarse */
+@media (max-width: 600px) and (orientation: portrait) {
+  .tc-right {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.5rem 0.7rem;
+  }
+
+  .tc-right .tc-big {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .game-btn {
+    padding: 0 0.7rem;
+  }
+
+  .game-top,
+  .game-hud {
+    gap: 0.35rem;
+  }
+
+  .game-hud span {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) and (orientation: portrait) {
+  .touch-controls { left: 8px; right: 8px; }
+  .tc-left { gap: 0.4rem; }
+  .tc-btn { width: 56px; height: 56px; }
+  .tc-big { width: 76px; height: 76px; }
+  .tc-small { width: 54px; height: 54px; font-size: 0.8rem; padding: 0; }
+  .game-btn { min-width: 0; padding: 0 0.5rem; }
+  .game-hud span { padding: 0.3rem 0.4rem; font-size: 0.75rem; }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .game-btn {
     height: 42px;
@@ -1757,7 +1795,7 @@ h3 {
 
   .tc-btn { width: 58px; height: 58px; }
   .tc-big { width: 74px; height: 74px; }
-  .tc-small { width: 52px; height: 52px; }
+  .tc-small { width: 56px; height: 56px; font-size: 0.8rem; padding: 0; }
 }
 
 /* Scroll nativo: los stickers del Hero giran un poco al desplazarse */

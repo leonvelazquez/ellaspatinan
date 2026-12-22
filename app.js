@@ -3,11 +3,18 @@
    Sin librerías, sin cookies, sin peticiones externas.
    ========================================================= */
 
-// Configuración editable (usuarios de Instagram)
-const SITE_CONFIG = {
-  instagramLittleMiss: 'littlemiss.tictac', // tomado del sticker impreso; confirmar que es el usuario real
-  instagramClub: ''                          // PENDIENTE: usuario de Instagram del Club Deportivo Nuevo León
-};
+// iPad y iPhone con iOS 15 o anterior no tienen roundRect: sin esto el Taller no abre
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radius) {
+    const r = Math.min(radius, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+}
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -28,15 +35,20 @@ window.addEventListener('scroll', updateHeaderState, { passive: true });
 updateHeaderState();
 
 if (navToggle && siteNav) {
-  navToggle.addEventListener('click', () => {
-    const open = siteNav.classList.toggle('is-open');
+  const setNav = (open) => {
+    siteNav.classList.toggle('is-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+  };
+  navToggle.addEventListener('click', () => setNav(!siteNav.classList.contains('is-open')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && siteNav.classList.contains('is-open')) { setNav(false); navToggle.focus(); }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (siteNav.classList.contains('is-open') && !header.contains(e.target)) setNav(false);
   });
   siteNav.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      siteNav.classList.remove('is-open');
-      navToggle.setAttribute('aria-expanded', 'false');
-    });
+    link.addEventListener('click', () => setNav(false));
   });
 }
 
@@ -163,7 +175,7 @@ filterTabs.forEach((btn) => {
     filterTabs.forEach((b) => {
       const active = b === btn;
       b.classList.toggle('is-active', active);
-      b.setAttribute('aria-selected', String(active));
+      b.setAttribute('aria-pressed', String(active));
     });
     pieces.forEach((piece) => {
       const cats = (piece.dataset.categories || '').split(' ');
@@ -206,6 +218,10 @@ const canvas = document.getElementById('deckCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
 if (canvas && ctx) {
+  // Medidas lógicas del lienzo; la resolución real se duplica para que se vea nítido
+  const CW = 760, CH = 440, RES = 2;
+  canvas.width = CW * RES;
+  canvas.height = CH * RES;
   const labStatus = document.getElementById('labStatus');
   const stickerSources = {
     ltt: 'assets/ltt-sticker.webp',
@@ -273,8 +289,8 @@ if (canvas && ctx) {
     c.save();
     if (o.shadow) {
       c.shadowColor = 'rgba(28, 28, 28, 0.16)';
-      c.shadowBlur = 20;
-      c.shadowOffsetY = 12;
+      c.shadowBlur = 20 * RES;
+      c.shadowOffsetY = 12 * RES;
     }
     traceDeck(c);
     c.fillStyle = color;
@@ -304,9 +320,11 @@ if (canvas && ctx) {
       c.save();
       c.translate(st.x, st.y);
       c.rotate(st.rot);
-      c.shadowColor = 'rgba(28,28,28,0.22)';
-      c.shadowBlur = 10;
-      c.shadowOffsetY = 4;
+      if (o.shadow) {
+        c.shadowColor = 'rgba(28,28,28,0.22)';
+        c.shadowBlur = 10 * RES;
+        c.shadowOffsetY = 4 * RES;
+      }
       c.drawImage(img, -st.w / 2, -st.h / 2, st.w, st.h);
       if (o.selection && idx === selected) {
         c.shadowColor = 'transparent';
@@ -345,7 +363,7 @@ if (canvas && ctx) {
 
   // Posición del tirador: esquina inferior derecha del sticker (con su giro)
   function handleGeom(st) {
-    const css = canvas.getBoundingClientRect().width / canvas.width || 1;
+    const css = canvas.getBoundingClientRect().width / CW || 1;
     const cos = Math.cos(st.rot), sin = Math.sin(st.rot);
     const ox = st.w / 2 + 4, oy = st.h / 2 + 4;
     return {
@@ -357,9 +375,9 @@ if (canvas && ctx) {
   }
 
   function render(showSelection = true) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(RES, 0, 0, RES, 0, 0);
     ctx.fillStyle = '#F6F5F1';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, CW, CH);
     paintDeck(ctx, deckColor, { selection: showSelection });
   }
 
@@ -443,7 +461,7 @@ if (canvas && ctx) {
 
   function pos(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+    return { x: ((e.clientX - r.left) / r.width) * CW, y: ((e.clientY - r.top) / r.height) * CH };
   }
 
   // Punteros activos (pellizco con dos dedos) y tirador de esquina
@@ -486,7 +504,11 @@ if (canvas && ctx) {
     let found = -1;
     for (let i = placed.length - 1; i >= 0; i--) {
       const s = placed[i];
-      if (Math.abs(p.x - s.x) <= s.w / 2 + 8 && Math.abs(p.y - s.y) <= s.h / 2 + 8) { found = i; break; }
+      // Se compara en los ejes del sticker para que también acierte cuando está girado
+      const ddx = p.x - s.x, ddy = p.y - s.y;
+      const lx = ddx * Math.cos(s.rot) + ddy * Math.sin(s.rot);
+      const ly = ddy * Math.cos(s.rot) - ddx * Math.sin(s.rot);
+      if (Math.abs(lx) <= s.w / 2 + 8 && Math.abs(ly) <= s.h / 2 + 8) { found = i; break; }
     }
     if (found !== -1) {
       const [pick] = placed.splice(found, 1);
@@ -519,9 +541,32 @@ if (canvas && ctx) {
       return;
     }
     if (dragging === -1) return;
-    placed[dragging].x = p.x - dragDX;
-    placed[dragging].y = p.y - dragDY;
+    moveTo(placed[dragging], p.x - dragDX, p.y - dragDY);
     render();
+  });
+
+  // El centro del sticker nunca sale de la tabla: así no se pierde de vista
+  function moveTo(s, x, y) {
+    const left = DX + DR, right = DX + DW - DR, mid = DY + DR, max = DR - 14;
+    const cx = Math.min(right, Math.max(left, x));
+    const d = Math.hypot(x - cx, y - mid);
+    const k = d > max ? max / d : 1;
+    s.x = cx + (x - cx) * k;
+    s.y = mid + (y - mid) * k;
+  }
+
+  // Con teclado: flechas mueven el sticker elegido; Suprimir lo quita
+  canvas.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+    if (selected < 0) return;
+    if (step) {
+      e.preventDefault();
+      moveTo(placed[selected], placed[selected].x + step[0], placed[selected].y + step[1]);
+      render();
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      document.getElementById('labDelete').click();
+    }
   });
 
   const stopDrag = (e) => {
@@ -564,7 +609,7 @@ if (canvas && ctx) {
   document.getElementById('labDownload').addEventListener('click', () => {
     render(false);
     const link = document.createElement('a');
-    link.download = 'mi-tabla-las-ninas-patinan.png';
+    link.download = 'mi-tabla-ellas-patinan.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
     render(true);
@@ -575,6 +620,7 @@ if (canvas && ctx) {
   // 8. Lanzador del juego (carga game.js solo al pulsar Siguiente)
   const overlay = document.getElementById('gameOverlay');
   const nextBtn = document.getElementById('labNext');
+  const background = [...document.body.children].filter((el) => el !== overlay && el.tagName !== 'SCRIPT');
   let gameScriptPromise = null;
 
   function loadGameScript() {
@@ -582,7 +628,7 @@ if (canvas && ctx) {
     if (!gameScriptPromise) {
       gameScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'game.js';
+        s.src = 'game.js?v=6.2';
         s.onload = resolve;
         s.onerror = () => { gameScriptPromise = null; reject(new Error('No se pudo cargar el juego')); };
         document.head.appendChild(s);
@@ -596,12 +642,14 @@ if (canvas && ctx) {
     try {
       await loadGameScript();
       overlay.hidden = false;
+      background.forEach((el) => { el.inert = true; });
       document.documentElement.classList.add('game-open');
       window.SBNLGame.open({
         onClose: () => {
           overlay.hidden = true;
+          background.forEach((el) => { el.inert = false; });
           document.documentElement.classList.remove('game-open');
-          nextBtn.focus();
+          nextBtn.focus({ preventScroll: true });
         }
       });
     } catch (err) {
