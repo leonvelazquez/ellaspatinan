@@ -1764,3 +1764,12 @@ h3 {
     transform: none;
   }
 }
+
+/* El juego no hace zoom con toques seguidos (iPad) */
+.game-overlay,
+.game-overlay * {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

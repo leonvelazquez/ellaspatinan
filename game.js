@@ -105,7 +105,7 @@
 
   function newState() {
     p = {
-      x: 140, y: G, vx: 0, vy: 0, grounded: true, ang: 0, spinAng: 0,
+      x: 140, y: G, vx: 0, vy: 0, grounded: true, ang: 0,
       flipping: false, flipT: 0, spinning: false, spinT: 0,
       jumpCut: false, coyote: 0, air: 0, bail: 0, takeoffY: G
     };
@@ -176,13 +176,13 @@
     if (p.flipping) { if (p.flipT >= 0.7) flips = 1; else bad = true; }
     if (p.spinning) { if (p.spinT >= 0.7) spins = 1; else bad = true; }
     p.flipping = false; p.flipT = 0;
-    p.spinning = false; p.spinT = 0; p.spinAng = 0;
+    p.spinning = false; p.spinT = 0;
     p.air = 0;
     if (bad) {
       bailNow();
     } else if (flips || spins) {
       st.tricks += flips + spins;
-      showMessage(flips && spins ? '¡Truco y giro!' : flips ? '¡Kickflip!' : '¡Shove it!', 1300);
+      showMessage(flips && spins ? '¡Truco y giro!' : flips ? '¡Kickflip!' : '¡360 shove it!', 1300);
       burst(p.x, p.y - 20, COLORS.casco, 14);
       updateHud();
     } else if (airTime > 0.45) {
@@ -242,10 +242,7 @@
       if (started) { p.vy = Math.min(p.vy, -430); p.jumpCut = true; }
     }
     if (p.flipping) p.flipT = Math.min(1, p.flipT + dt / FLIP_D);
-    if (p.spinning) {
-      p.spinT = Math.min(1, p.spinT + dt / SPIN_D);
-      p.spinAng = p.spinT * Math.PI * 2;
-    }
+    if (p.spinning) p.spinT = Math.min(1, p.spinT + dt / SPIN_D);
 
     // Movimiento horizontal con choque contra escalones altos
     let dx = p.vx * dt;
@@ -402,12 +399,18 @@
       c.restore();
     }
 
-    let rot = p.ang + p.spinAng;
+    let rot = p.ang;
     if (p.bail > 0) rot += Math.sin(p.bail * 28) * 0.35 * Math.min(1, p.bail * 2);
 
     c.save();
     c.translate(sx, p.y - 15);
     c.rotate(rot);
+
+    // Giro (360 shove it): vista de lado, la tabla se acorta, se invierte y regresa
+    if (p.spinning) {
+      const turn = Math.cos(p.spinT * Math.PI * 2);
+      c.scale((turn < 0 ? -1 : 1) * Math.max(0.2, Math.abs(turn)), 1);
+    }
 
     // ruedas
     c.lineWidth = 5;
@@ -673,8 +676,16 @@
   }
 
   function preventTouchScroll(e) {
-    if (e.target.closest && e.target.closest('a, button')) return;
+    // Si la pantalla quedó con zoom, se deja pellizcar para salir
+    if (e.touches.length > 1 && window.visualViewport && window.visualViewport.scale > 1.01) return;
+    if (e.touches.length === 1 && e.target.closest && e.target.closest('a, button')) return;
     e.preventDefault();
+  }
+
+  // iPad: dos toques seguidos hacen zoom. Se cancela en todo menos en los botones con clic.
+  function preventDoubleTapZoom(e) {
+    const clickable = e.target.closest && e.target.closest('a, button:not(.tc-btn)');
+    if (!clickable && e.cancelable) e.preventDefault();
   }
 
   function togglePause() {
@@ -782,6 +793,8 @@
     window.addEventListener('blur', releaseAll);
     document.addEventListener('visibilitychange', onVisibility);
     els.overlay.addEventListener('touchmove', preventTouchScroll, { passive: false });
+    els.overlay.addEventListener('touchend', preventDoubleTapZoom, { passive: false });
+    els.overlay.addEventListener('dblclick', preventDoubleTapZoom);
     bindTouch();
 
     resizeObs = new ResizeObserver(resize);
@@ -810,6 +823,8 @@
     window.removeEventListener('blur', releaseAll);
     document.removeEventListener('visibilitychange', onVisibility);
     els.overlay.removeEventListener('touchmove', preventTouchScroll);
+    els.overlay.removeEventListener('touchend', preventDoubleTapZoom);
+    els.overlay.removeEventListener('dblclick', preventDoubleTapZoom);
     touchHandlers.forEach(([el, ev, fn]) => el.removeEventListener(ev, fn));
     touchHandlers.length = 0;
     if (resizeObs) resizeObs.disconnect();
