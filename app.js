@@ -1,5 +1,5 @@
 /* =========================================================
-   Las niñas también patinan: sitio + Taller 2D + lanzador del juego
+   Ellas Patinan: sitio + Taller 2D + lanzador del juego
    Sin librerías, sin cookies, sin peticiones externas.
    ========================================================= */
 
@@ -63,7 +63,7 @@ function seeded(seed) {
 
 // Decoración: cada punto/flor se coloca COMPLETO dentro de la sección y solo en
 // zonas libres (sin tocar textos, botones, imágenes ni lienzos). Si no hay hueco, no se dibuja.
-const BLOCKERS = 'h1,h2,h3,h4,p,a,button,img,canvas,figure,li,dl,details,summary,label,svg,.swipe-track,.expo-panel,.dona-spotlight,.arco-panel,.lab-grid,.timeline,.video-feature,.filter-bar,.hero-stage,.editorial-compare,.product-showcase,.collection-group';
+const BLOCKERS = 'h1,h2,h3,h4,p,a,button,img,canvas,figure,li,dl,details,summary,label,svg,.pista-grid,.dona-spotlight,.arco-panel,.lab-grid,.hero-stage';
 
 function buildDots(section) {
   const [seed, count, flowers] = section.dataset.dots.split(',').map(Number);
@@ -154,44 +154,7 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   });
 }
 
-// 4. Flechas de carrusel Tu primer día (escritorio)
-const swipeTrack = document.getElementById('swipeTrack');
-const swipePrev = document.getElementById('swipePrev');
-const swipeNext = document.getElementById('swipeNext');
-if (swipeTrack && swipePrev && swipeNext) {
-  const stepPx = 324;
-  swipePrev.addEventListener('click', () => swipeTrack.scrollBy({ left: -stepPx, behavior: reduceMotion ? 'auto' : 'smooth' }));
-  swipeNext.addEventListener('click', () => swipeTrack.scrollBy({ left: stepPx, behavior: reduceMotion ? 'auto' : 'smooth' }));
-}
-
-// 5. Filtro de colección (stickers disponibles vs. tablas y lijas en preventa)
-const filterTabs = document.querySelectorAll('.filter-tab');
-const pieces = document.querySelectorAll('.piece-item');
-const groups = document.querySelectorAll('.collection-group');
-const filterEmpty = document.getElementById('filterEmpty');
-filterTabs.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const filter = btn.dataset.filter;
-    filterTabs.forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle('is-active', active);
-      b.setAttribute('aria-pressed', String(active));
-    });
-    pieces.forEach((piece) => {
-      const cats = (piece.dataset.categories || '').split(' ');
-      piece.classList.toggle('is-hidden', !(filter === 'todos' || cats.includes(filter)));
-    });
-    let visible = 0;
-    groups.forEach((g) => {
-      const any = g.querySelector('.piece-item:not(.is-hidden)');
-      g.hidden = !any;
-      if (any) visible += 1;
-    });
-    if (filterEmpty) filterEmpty.hidden = visible > 0;
-  });
-});
-
-// 7. Taller 2D
+// 4. Taller 2D
 const canvas = document.getElementById('deckCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 
@@ -203,10 +166,11 @@ if (canvas && ctx) {
   const labStatus = document.getElementById('labStatus');
   const stickerSources = {
     ltt: 'assets/ltt-sticker.webp',
-    sello: 'assets/sticker-sello.png',
-    dona: 'assets/sticker-dona.png',
-    piramide: 'assets/sticker-piramide.png',
-    flexible: 'assets/sticker-flexible.png'
+    dona: 'assets/sticker-dona-limpia.png',
+    patineta: 'assets/sticker-patineta.png',
+    tenis: 'assets/sticker-tenis.png',
+    trofeo: 'assets/sticker-trofeo.png',
+    rayo: 'assets/sticker-rayo.png'
   };
 
   const BOARD_COLORS = [
@@ -360,7 +324,7 @@ if (canvas && ctx) {
   }
 
   // Exportado para el juego: la misma tabla, recortada y en el tamaño pedido
-  window.SBNLDeck = {
+  window.EllasPatinanDeck = {
     color: () => deckColor,
     snapshot(width, colorOverride) {
       const pad = 6;
@@ -388,7 +352,7 @@ if (canvas && ctx) {
   function addSticker(key) {
     const img = loadedImages[key];
     if (!img) return;
-    const maxDim = key === 'sello' ? 165 : key === 'ltt' ? 130 : 115;
+    const maxDim = key === 'patineta' ? 165 : key === 'ltt' ? 130 : 115;
     const ratio = img.naturalWidth / img.naturalHeight;
     const bw = ratio >= 1 ? maxDim : maxDim * ratio;
     const bh = ratio >= 1 ? maxDim / ratio : maxDim;
@@ -405,7 +369,7 @@ if (canvas && ctx) {
     img.src = src;
     img.onload = () => {
       loadedImages[key] = img;
-      if (key === 'sello' && placed.length === 0) addSticker('sello');
+      if (key === 'patineta' && placed.length === 0) addSticker('patineta');
     };
   });
 
@@ -595,18 +559,18 @@ if (canvas && ctx) {
 
   render();
 
-  // 8. Lanzador del juego (carga game.js solo al pulsar Siguiente)
+  // 5. Lanzador del juego (carga game.js solo al pulsar Siguiente)
   const overlay = document.getElementById('gameOverlay');
   const nextBtn = document.getElementById('labNext');
   const background = [...document.body.children].filter((el) => el !== overlay && el.tagName !== 'SCRIPT');
   let gameScriptPromise = null;
 
   function loadGameScript() {
-    if (window.SBNLGame) return Promise.resolve();
+    if (window.EllasPatinanGame) return Promise.resolve();
     if (!gameScriptPromise) {
       gameScriptPromise = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'game.js?v=6.2';
+        s.src = 'game.js?v=7.0';
         s.onload = resolve;
         s.onerror = () => { gameScriptPromise = null; reject(new Error('No se pudo cargar el juego')); };
         document.head.appendChild(s);
@@ -622,7 +586,7 @@ if (canvas && ctx) {
       overlay.hidden = false;
       background.forEach((el) => { el.inert = true; });
       document.documentElement.classList.add('game-open');
-      window.SBNLGame.open({
+      window.EllasPatinanGame.open({
         onClose: () => {
           overlay.hidden = true;
           background.forEach((el) => { el.inert = false; });

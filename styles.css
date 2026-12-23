@@ -710,6 +710,18 @@ h3 {
 .swipe-card:nth-child(even) { transform: rotate(1deg); }
 .swipe-card:hover { transform: rotate(0deg) translateY(-6px); }
 
+.pista-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.pista-grid .swipe-card {
+  width: 100%;
+  min-height: 300px;
+}
+
 .swipe-card img {
   width: auto;
   height: 130px;
@@ -918,54 +930,6 @@ h3 {
 .social-line {
   margin: 0.8rem 0 0;
   font-weight: 700;
-}
-
-/* ---------- Expo (2 columnas compactas en escritorio) ---------- */
-.expo-panel {
-  position: relative;
-  z-index: 0;
-  background: var(--lmt-blanco);
-  border: var(--contorno);
-  border-radius: 32px;
-  padding: 2.25rem;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 2.25rem;
-  align-items: center;
-  transform: rotate(0.4deg);
-}
-
-.expo-copy > p {
-  margin: 0 0 1.25rem;
-  font-weight: 500;
-}
-
-.expo-facts {
-  margin: 0 0 1rem;
-  padding: 0;
-  border-top: 3px solid var(--lmt-tinta);
-}
-
-.expo-facts div {
-  display: flex;
-  gap: 1rem;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.expo-facts dt {
-  flex: 0 0 5.5rem;
-  font-weight: 800;
-}
-
-.expo-facts dd {
-  margin: 0;
-}
-
-.expo-note {
-  margin: 0.5rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--lmt-muted);
 }
 
 /* ---------- Apoya y colección ---------- */
@@ -1559,7 +1523,7 @@ h3 {
   .product-showcase,
   .familias-grid,
   .dona-spotlight,
-  .expo-panel {
+  .pista-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1616,7 +1580,7 @@ h3 {
   }
 
   .hero {
-    padding: 6rem 0 3.5rem;
+    padding: 6.8rem 0 3.5rem;
   }
 
   .section {
@@ -1632,10 +1596,6 @@ h3 {
   .dona-story {
     flex-direction: column;
     text-align: center;
-  }
-
-  .expo-panel {
-    padding: 1.5rem;
   }
 
   .arco-panel {

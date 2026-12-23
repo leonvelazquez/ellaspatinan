@@ -114,7 +114,7 @@
     st = { got: 0, tricks: 0, done: false, hitShown: 0, started: false };
     particles = [];
     pickups = [];
-    const keys = ['dona', 'sello', 'flexible', 'piramide'];
+    const keys = ['dona', 'patineta', 'tenis', 'trofeo', 'rayo'];
     const spots = [
       [500, 70], [760, 70], [1000, 70], [1300, 140], [1560, 190], [1800, 190],
       [2300, 70], [2850, 220], [3300, 70], [3700, 70], [4000, 190], [4400, 70],
@@ -523,7 +523,7 @@
       }
     }
 
-    // letreros de las zonas (la dona de Laia: confort, reto, pánico)
+    // letreros de las zonas (confort, reto, pánico)
     drawSign(ctx, 260, 'ZONA DE CONFORT', camX);
     drawSign(ctx, level.marks.reto - 120, 'ZONA DE RETO', camX);
     drawSign(ctx, level.marks.panico - 120, 'ZONA DE PÁNICO: HAZLO CON MIEDO', camX);
@@ -615,8 +615,8 @@
     scale = css * dpr;
     const px = Math.ceil(DECK_W * scale);
     if (!deckArt || deckArt.width !== px) {
-      deckArt = window.SBNLDeck.snapshot(px);
-      underArt = window.SBNLDeck.snapshot(px, '#FFFFFF');
+      deckArt = window.EllasPatinanDeck.snapshot(px);
+      underArt = window.EllasPatinanDeck.snapshot(px, '#FFFFFF');
     }
     draw();
   }
@@ -737,7 +737,7 @@
   let exitHandler = null;
   let pauseHandler = null;
   let againHandler = null;
-  let expoHandler = null;
+  let backHandler = null;
   let resizeObs = null;
 
   function restart() {
@@ -773,7 +773,7 @@
       end: document.getElementById('gameEnd'),
       endText: document.getElementById('gameEndText'),
       again: document.getElementById('gameAgain'),
-      expo: document.getElementById('gameExpo'),
+      back: document.getElementById('gameBack'),
       exit: document.getElementById('gameExit'),
       pause: document.getElementById('gamePause'),
       hudStickers: document.getElementById('hudStickers'),
@@ -784,7 +784,7 @@
 
     // imágenes de stickers y la tabla del jugador
     images = {};
-    ['dona:assets/sticker-dona.png', 'sello:assets/sticker-sello.png', 'flexible:assets/sticker-flexible.png', 'piramide:assets/sticker-piramide.png'].forEach((s) => {
+    ['dona:assets/sticker-dona-limpia.png', 'patineta:assets/sticker-patineta.png', 'tenis:assets/sticker-tenis.png', 'trofeo:assets/sticker-trofeo.png', 'rayo:assets/sticker-rayo.png'].forEach((s) => {
       const [k, src] = s.split(':');
       const img = new Image();
       img.src = src;
@@ -807,11 +807,11 @@
     exitHandler = () => close();
     pauseHandler = () => togglePause();
     againHandler = () => restart();
-    expoHandler = () => close();
+    backHandler = () => close();
     els.exit.addEventListener('click', exitHandler);
     els.pause.addEventListener('click', pauseHandler);
     els.again.addEventListener('click', againHandler);
-    els.expo.addEventListener('click', expoHandler);
+    els.back.addEventListener('click', backHandler);
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -842,7 +842,7 @@
     els.exit.removeEventListener('click', exitHandler);
     els.pause.removeEventListener('click', pauseHandler);
     els.again.removeEventListener('click', againHandler);
-    els.expo.removeEventListener('click', expoHandler);
+    els.back.removeEventListener('click', backHandler);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', releaseAll);
@@ -857,7 +857,7 @@
     if (onCloseCb) onCloseCb();
   }
 
-  window.SBNLGame = {
+  window.EllasPatinanGame = {
     open,
     close,
     debug: {
